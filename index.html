@@ -4,17 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>POP-IN — 메타버스 팝업스토어 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <!-- ===== 랜딩 화면 ===== -->
 <section id="landing" class="screen active">
+  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
   <div class="landing-inner">
     <p class="eyebrow">IMMERSIVE MEDIA PROPOSAL PROTOTYPE</p>
     <h1 class="logo">POP-IN</h1>
-    <p class="tagline">신생 브랜드를 위한 메타버스 팝업스토어</p>
-    <div class="demo-badge">DEMO BRAND · 하루핑 HARUPING</div>
+    <p class="tagline">신생 브랜드를 위한 포근한 메타버스 팝업스토어</p>
+    <div class="demo-badge">🐰 DEMO BRAND · 하루핑 HARUPING</div>
     <button id="enterBtn" class="btn-primary">🔗 팝업 링크 열기</button>
     <p class="hint">실제 서비스에서는 인스타그램 게시물의 링크를 누르면 이 화면으로 들어옵니다.</p>
   </div>
@@ -23,54 +27,66 @@
 <!-- ===== 입장 애니메이션 ===== -->
 <section id="loading" class="screen">
   <div class="loading-inner">
-    <div class="avatar-spawn"></div>
-    <p>아바타로 입장하는 중...</p>
+    <div class="avatar-spawn">
+      <div class="char-ear l"></div><div class="char-ear r"></div>
+      <div class="char-body"><div class="char-eye l"></div><div class="char-eye r"></div><div class="char-cheek l"></div><div class="char-cheek r"></div></div>
+    </div>
+    <p>마을로 들어가는 중...</p>
   </div>
 </section>
 
-<!-- ===== 메인 맵 화면 ===== -->
+<!-- ===== 메인 월드 화면 ===== -->
 <section id="map" class="screen">
   <header class="map-header">
-    <div class="map-title"><span class="chrome-text">POP-IN</span><span class="map-sub">하루핑 HARUPING</span></div>
-    <button id="archiveInfoBtn" class="archive-pill" title="상설 아카이브 안내">상설 아카이브 ⓘ</button>
+    <div class="map-title"><span class="wordmark">POP-IN</span><span class="map-sub">하루핑 마을</span></div>
+    <button id="archiveInfoBtn" class="archive-pill">🌿 상설 아카이브</button>
   </header>
 
-  <div class="iso-stage">
-    <div class="iso-map" id="isoMap">
-      <!-- 연결선 -->
-      <svg class="paths" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <line x1="50" y1="50" x2="50" y2="18" />
-        <line x1="50" y1="50" x2="18" y2="50" />
-        <line x1="50" y1="50" x2="82" y2="50" />
-        <line x1="50" y1="50" x2="50" y2="82" />
-      </svg>
+  <div class="world-wrap" id="worldWrap">
+    <div class="world" id="world">
+      <div class="bush b1"></div><div class="bush b2"></div><div class="bush b3"></div><div class="bush b4"></div>
+      <div class="flower f1"></div><div class="flower f2"></div><div class="flower f3"></div><div class="flower f4"></div>
 
-      <div class="zone-tile" data-zone="welcome" style="--x:50%; --y:18%;">
-        <div class="tile-face"><span class="tile-icon">🏠</span><span class="tile-label">웰컴존</span></div>
+      <div class="building" data-zone="welcome" style="--bx:400px; --by:170px;">
+        <div class="roof roof-yellow"></div>
+        <div class="house house-yellow"><div class="door"></div></div>
+        <div class="b-label">🏠 웰컴존</div>
       </div>
-      <div class="zone-tile" data-zone="showroom" style="--x:18%; --y:50%;">
-        <div class="tile-face"><span class="tile-icon">🛍️</span><span class="tile-label">쇼룸존</span></div>
+      <div class="building" data-zone="showroom" style="--bx:185px; --by:420px;">
+        <div class="roof roof-pink"></div>
+        <div class="house house-pink"><div class="door"></div></div>
+        <div class="b-label">🛍️ 쇼룸존</div>
       </div>
-      <div class="zone-tile" data-zone="photo" style="--x:82%; --y:50%;">
-        <div class="tile-face"><span class="tile-icon">📸</span><span class="tile-label">포토존</span></div>
+      <div class="building" data-zone="photo" style="--bx:615px; --by:420px;">
+        <div class="roof roof-blue"></div>
+        <div class="house house-blue"><div class="door"></div></div>
+        <div class="b-label">📸 포토존</div>
       </div>
-      <div class="zone-tile" data-zone="mission" style="--x:50%; --y:82%;">
-        <div class="tile-face"><span class="tile-icon">🎟️</span><span class="tile-label">미션굿즈존</span></div>
+      <div class="building" data-zone="mission" style="--bx:400px; --by:660px;">
+        <div class="roof roof-green"></div>
+        <div class="house house-green"><div class="door"></div></div>
+        <div class="b-label">🎟️ 미션굿즈존</div>
       </div>
-      <div class="hub-tile" style="--x:50%; --y:50%;"></div>
 
-      <div id="avatar" class="avatar" style="--x:50%; --y:50%;">
-        <div class="avatar-dot"></div>
+      <div id="avatar" class="avatar">
+        <div class="char-ear l"></div><div class="char-ear r"></div>
+        <div class="char-body"><div class="char-eye l"></div><div class="char-eye r"></div><div class="char-cheek l"></div><div class="char-cheek r"></div></div>
+        <div class="char-shadow"></div>
       </div>
     </div>
   </div>
 
-  <nav class="zone-nav">
-    <button class="nav-btn" data-zone="welcome">🏠<span>웰컴존</span></button>
-    <button class="nav-btn" data-zone="showroom">🛍️<span>쇼룸존</span></button>
-    <button class="nav-btn" data-zone="photo">📸<span>포토존</span></button>
-    <button class="nav-btn" data-zone="mission">🎟️<span>미션굿즈존</span></button>
-  </nav>
+  <p class="move-hint" id="moveHint">화살표 키(또는 아래 조이스틱)로 하루핑을 움직여서 건물 안으로 들어가 보세요 🐾</p>
+
+  <div class="joystick-wrap">
+    <div class="joystick-base" id="joyBase"><div class="joystick-knob" id="joyKnob"></div></div>
+    <nav class="zone-nav">
+      <button class="nav-btn" data-zone="welcome">🏠<span>웰컴</span></button>
+      <button class="nav-btn" data-zone="showroom">🛍️<span>쇼룸</span></button>
+      <button class="nav-btn" data-zone="photo">📸<span>포토</span></button>
+      <button class="nav-btn" data-zone="mission">🎟️<span>미션</span></button>
+    </nav>
+  </div>
 </section>
 
 <!-- ===== 존 콘텐츠 패널 ===== -->
@@ -83,7 +99,7 @@
 
 <!-- ===== 상설 아카이브 안내 토스트 ===== -->
 <div id="archiveToast" class="toast">
-  팝업이 끝나도 이 공간은 <b>상설 아카이브</b>로 남아요. 언제든 다시 방문해서 둘러볼 수 있어요.
+  🍃 팝업이 끝나도 이 마을은 <b>상설 아카이브</b>로 남아요. 언제든 다시 놀러 오세요!
 </div>
 
 <script src="script.js"></script>

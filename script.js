@@ -1,10 +1,10 @@
-// ===== POP-IN 프로토타입 =====
-const zones = {
-  welcome:  { x:'50%', y:'18%' },
-  showroom: { x:'18%', y:'50%' },
-  photo:    { x:'82%', y:'50%' },
-  mission:  { x:'50%', y:'82%' },
-};
+// ===== POP-IN 프로토타입 (자유 이동 + 동물의숲풍) =====
+const buildings = [
+  { key:'welcome',  x:400, y:170, r:85 },
+  { key:'showroom', x:185, y:420, r:85 },
+  { key:'photo',    x:615, y:420, r:85 },
+  { key:'mission',  x:400, y:660, r:85 },
+];
 
 const state = { missionDone:false, quizIndex:0, quizScore:0 };
 
@@ -12,45 +12,161 @@ const $ = (sel, root=document) => root.querySelector(sel);
 const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
 
 const screens = { landing:$('#landing'), loading:$('#loading'), map:$('#map') };
+const world = $('#world');
+const worldWrap = $('#worldWrap');
 const avatar = $('#avatar');
 const panelOverlay = $('#panelOverlay');
 const panelBody = $('#panelBody');
 const toast = $('#archiveToast');
+const moveHint = $('#moveHint');
 
 function showScreen(name){
   Object.values(screens).forEach(s=>s.classList.remove('active'));
   screens[name].classList.add('active');
 }
 
+// ---- 월드 크기 맞추기 ----
+function fitWorld(){
+  const size = Math.min(worldWrap.clientWidth, worldWrap.clientHeight);
+  const scale = size / 800;
+  world.style.transform = `scale(${scale})`;
+}
+window.addEventListener('resize', fitWorld);
+
 // ---- 랜딩 -> 로딩 -> 맵 ----
 $('#enterBtn').addEventListener('click', ()=>{
   showScreen('loading');
   setTimeout(()=>{
     showScreen('map');
-    moveAvatarTo('welcome', true);
+    fitWorld();
+    pos.x = 400; pos.y = 300;
+    updateAvatarEl();
   }, 1200);
 });
 
-// ---- 아바타 이동 ----
-function moveAvatarTo(zoneKey, openPanel){
-  const z = zones[zoneKey];
-  avatar.style.setProperty('--x', z.x);
-  avatar.style.setProperty('--y', z.y);
+// ---- 아바타 상태 & 이동 ----
+const pos = { x:400, y:300 };
+let activeZone = null;
+let controlsEnabled = true;
+let hasMoved = false;
+const SPEED = 260; // world units / sec
 
-  $$('.zone-tile').forEach(t=>t.classList.toggle('near', t.dataset.zone===zoneKey));
-  $$('.nav-btn').forEach(b=>b.classList.toggle('active', b.dataset.zone===zoneKey));
+function updateAvatarEl(){
+  avatar.style.left = pos.x + 'px';
+  avatar.style.top = pos.y + 'px';
+}
 
-  if(openPanel){
-    setTimeout(()=>openZonePanel(zoneKey), 550);
+const keys = {};
+window.addEventListener('keydown', (e)=>{
+  const k = e.key.toLowerCase();
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){
+    keys[k] = true;
+    if(k.startsWith('arrow')) e.preventDefault();
+  }
+});
+window.addEventListener('keyup', (e)=>{ keys[e.key.toLowerCase()] = false; });
+
+let joyVector = { x:0, y:0 };
+const joyBase = $('#joyBase');
+const joyKnob = $('#joyKnob');
+let joyCenter = { x:0, y:0 };
+const MAX_R = 30;
+
+function updateJoy(clientX, clientY){
+  let dx = clientX - joyCenter.x, dy = clientY - joyCenter.y;
+  const len = Math.hypot(dx, dy);
+  const clamped = Math.min(len, MAX_R);
+  const angle = Math.atan2(dy, dx);
+  const kx = Math.cos(angle) * clamped, ky = Math.sin(angle) * clamped;
+  joyKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
+  let vx = dx / MAX_R, vy = dy / MAX_R;
+  const mag = Math.hypot(vx, vy);
+  if(mag > 1){ vx /= mag; vy /= mag; }
+  joyVector = { x:vx, y:vy };
+}
+function endJoy(){
+  joyVector = { x:0, y:0 };
+  joyKnob.style.transform = 'translate(-50%,-50%)';
+}
+joyBase.addEventListener('pointerdown', (e)=>{
+  const rect = joyBase.getBoundingClientRect();
+  joyCenter = { x:rect.left + rect.width/2, y:rect.top + rect.height/2 };
+  joyBase.setPointerCapture(e.pointerId);
+  updateJoy(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointermove', (e)=>{
+  if(e.buttons === 0 && e.pointerType !== 'touch') return;
+  updateJoy(e.clientX, e.clientY);
+});
+joyBase.addEventListener('pointerup', endJoy);
+joyBase.addEventListener('pointercancel', endJoy);
+joyBase.addEventListener('lostpointercapture', endJoy);
+
+function getInputVector(){
+  let vx = 0, vy = 0;
+  if(keys['arrowup'] || keys['w']) vy -= 1;
+  if(keys['arrowdown'] || keys['s']) vy += 1;
+  if(keys['arrowleft'] || keys['a']) vx -= 1;
+  if(keys['arrowright'] || keys['d']) vx += 1;
+  vx += joyVector.x; vy += joyVector.y;
+  const len = Math.hypot(vx, vy);
+  if(len > 1){ vx /= len; vy /= len; }
+  return { x:vx, y:vy };
+}
+
+function setActiveNav(key){
+  $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.zone === key));
+}
+
+function checkProximity(){
+  let nearest = null;
+  for(const b of buildings){
+    const d = Math.hypot(pos.x - b.x, pos.y - b.y);
+    const el = document.querySelector(`.building[data-zone="${b.key}"]`);
+    if(el) el.classList.toggle('near', d < b.r);
+    if(d < b.r) nearest = b.key;
+  }
+  if(nearest && nearest !== activeZone){
+    activeZone = nearest;
+    setActiveNav(nearest);
+    enterZone(nearest);
+  } else if(!nearest && activeZone){
+    activeZone = null;
+    setActiveNav(null);
   }
 }
 
-$$('.zone-tile').forEach(tile=>{
-  tile.addEventListener('click', ()=> moveAvatarTo(tile.dataset.zone, true));
-});
-$$('.nav-btn').forEach(btn=>{
-  btn.addEventListener('click', ()=> moveAvatarTo(btn.dataset.zone, true));
-});
+let lastTime = performance.now();
+function loop(t){
+  const dt = Math.min((t - lastTime) / 1000, 0.05);
+  lastTime = t;
+  if(screens.map.classList.contains('active') && controlsEnabled){
+    const v = getInputVector();
+    if(v.x !== 0 || v.y !== 0){
+      if(!hasMoved){ hasMoved = true; moveHint.style.opacity = '0'; }
+      pos.x = Math.max(40, Math.min(760, pos.x + v.x * SPEED * dt));
+      pos.y = Math.max(40, Math.min(760, pos.y + v.y * SPEED * dt));
+      if(v.x < -0.05) avatar.classList.add('face-left');
+      else if(v.x > 0.05) avatar.classList.remove('face-left');
+      updateAvatarEl();
+      checkProximity();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ---- 빠른 이동(버튼/건물 클릭) ----
+function fastTravel(key){
+  const b = buildings.find(x => x.key === key);
+  if(!b) return;
+  pos.x = b.x; pos.y = b.y + 45;
+  updateAvatarEl();
+  activeZone = null;
+  checkProximity();
+}
+$$('.nav-btn').forEach(btn => btn.addEventListener('click', ()=> fastTravel(btn.dataset.zone)));
+$$('.building').forEach(b => b.addEventListener('click', ()=> fastTravel(b.dataset.zone)));
 
 $('#archiveInfoBtn').addEventListener('click', ()=> showToast());
 
@@ -58,16 +174,24 @@ $('#archiveInfoBtn').addEventListener('click', ()=> showToast());
 function openPanel(html){
   panelBody.innerHTML = html;
   panelOverlay.classList.add('open');
+  controlsEnabled = false;
 }
-function closePanel(){ panelOverlay.classList.remove('open'); }
+function closePanel(){
+  panelOverlay.classList.remove('open');
+  controlsEnabled = true;
+  if(state.pendingArchiveToast){
+    state.pendingArchiveToast = false;
+    setTimeout(showToast, 350);
+  }
+}
 $('#panelClose').addEventListener('click', closePanel);
-panelOverlay.addEventListener('click', (e)=>{ if(e.target===panelOverlay) closePanel(); });
+panelOverlay.addEventListener('click', (e)=>{ if(e.target === panelOverlay) closePanel(); });
 
-function openZonePanel(zoneKey){
-  if(zoneKey==='welcome') return renderWelcome();
-  if(zoneKey==='showroom') return renderShowroom();
-  if(zoneKey==='photo') return renderPhoto();
-  if(zoneKey==='mission') return renderMission();
+function enterZone(zoneKey){
+  if(zoneKey === 'welcome') return renderWelcome();
+  if(zoneKey === 'showroom') return renderShowroom();
+  if(zoneKey === 'photo') return renderPhoto();
+  if(zoneKey === 'mission') return renderMission();
 }
 
 // ---- 웰컴존 ----
@@ -87,18 +211,18 @@ function renderWelcome(){
       <button class="chip-btn" data-go="mission">🎟️ 미션 참여하기</button>
     </div>
   `);
-  $$('.chip-btn').forEach(b=>b.addEventListener('click', ()=>{
+  $$('.chip-btn').forEach(b => b.addEventListener('click', ()=>{
     closePanel();
-    setTimeout(()=> moveAvatarTo(b.dataset.go, true), 200);
+    setTimeout(()=> fastTravel(b.dataset.go), 150);
   }));
 }
 
 // ---- 쇼룸존 ----
 const products = [
-  {emoji:'🧸', name:'하루핑 인형', price:'18,000원'},
-  {emoji:'🏷️', name:'스티커팩', price:'5,000원'},
-  {emoji:'☕', name:'머그컵', price:'14,000원'},
-  {emoji:'👜', name:'에코백', price:'12,000원'},
+  { emoji:'🧸', name:'하루핑 인형', price:'18,000원' },
+  { emoji:'🏷️', name:'스티커팩', price:'5,000원' },
+  { emoji:'☕', name:'머그컵', price:'14,000원' },
+  { emoji:'👜', name:'에코백', price:'12,000원' },
 ];
 function renderShowroom(){
   openPanel(`
@@ -107,7 +231,7 @@ function renderShowroom(){
     <div class="product-grid">
       ${products.map((p,i)=>`
         <div class="product-card" data-i="${i}">
-          <div class="product-thumb" style="background:linear-gradient(135deg,#2a2d31,#1a1c1f);">${p.emoji}</div>
+          <div class="product-thumb">${p.emoji}</div>
           <h3>${p.name}</h3>
           <div class="price">${p.price}</div>
         </div>`).join('')}
@@ -146,24 +270,24 @@ function downloadPhotoCard(){
   const ctx = canvas.getContext('2d');
 
   const grad = ctx.createLinearGradient(0,0,0,canvas.height);
-  grad.addColorStop(0,'#2a2420');
-  grad.addColorStop(1,'#14120f');
+  grad.addColorStop(0,'#FFF3DE');
+  grad.addColorStop(1,'#FFE3EE');
   ctx.fillStyle = grad;
   ctx.fillRect(0,0,canvas.width,canvas.height);
 
-  ctx.strokeStyle = 'rgba(201,161,143,0.5)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(14,14,canvas.width-28,canvas.height-28);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5,5,canvas.width-10,canvas.height-10);
 
-  ctx.font = '160px sans-serif';
+  ctx.font = '170px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('🐰', canvas.width/2, canvas.height/2 + 40);
+  ctx.fillText('🐰', canvas.width/2, canvas.height/2 + 50);
 
-  ctx.fillStyle = '#F5F4F1';
-  ctx.font = '600 22px sans-serif';
+  ctx.fillStyle = '#B9924E';
+  ctx.font = '700 22px sans-serif';
   ctx.fillText('HARUPING POP-IN', canvas.width/2, canvas.height - 60);
 
-  ctx.fillStyle = 'rgba(245,244,241,0.6)';
+  ctx.fillStyle = '#C9A876';
   ctx.font = '13px sans-serif';
   const today = new Date().toLocaleDateString('ko-KR');
   ctx.fillText(today + ' 방문', canvas.width/2, canvas.height - 36);
@@ -204,7 +328,7 @@ function renderQuizQuestion(){
     btn.addEventListener('click', ()=>{
       const i = Number(btn.dataset.i);
       const correct = i === q.answer;
-      $$('.quiz-opt').forEach(b=>b.disabled = true);
+      $$('.quiz-opt').forEach(b => b.disabled = true);
       btn.classList.add(correct ? 'correct' : 'wrong');
       if(correct) state.quizScore++;
       setTimeout(()=>{ state.quizIndex++; renderQuizQuestion(); }, 500);
@@ -228,7 +352,7 @@ function renderCoupon(){
 
   if(!state.missionDone){
     state.missionDone = true;
-    setTimeout(showToast, 900);
+    state.pendingArchiveToast = true;
   }
 }
 
