@@ -410,6 +410,160 @@ function buildRestTree(x, z) {
 }
 
 /* ---------------- 파빌리온(4개 공간) ---------------- */
+/* ---- 소품 키트 (공간이 휑해 보이지 않도록 밀도를 채우는 재사용 장식 함수들) ---- */
+function buildLamp(x, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 1.6, 8), toonMat(0xcfae7a, woodTex));
+  pole.position.y = 0.8; pole.castShadow = true;
+  g.add(pole);
+  const capBase = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 8), toonMat(0xe09aae));
+  capBase.position.y = 1.72; g.add(capBase);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
+  glow.position.y = 1.54; g.add(glow);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildBench(x, z, rotY = 0) {
+  const g = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.1, 0.42), toonMat(0xd9b98a, woodTex));
+  seat.position.y = 0.42; seat.castShadow = true; seat.receiveShadow = true;
+  g.add(seat);
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.4, 0.08), toonMat(0xd9b98a, woodTex));
+  back.position.set(0, 0.66, -0.18); back.castShadow = true;
+  g.add(back);
+  [-0.46, 0.46].forEach((lx) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.4, 0.38), toonMat(0xb98a5a));
+    leg.position.set(lx, 0.2, 0); g.add(leg);
+  });
+  g.rotation.y = rotY;
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildFlowerBed(x, z, colors) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.08, 8, 16), toonMat(0xc9a47e, woodTex));
+  ring.rotation.x = Math.PI / 2; ring.position.set(x, 0.09, z);
+  scene.add(ring);
+  const dirt = new THREE.Mesh(new THREE.CircleGeometry(0.5, 16), toonMat(0x8a6a48));
+  dirt.rotation.x = -Math.PI / 2; dirt.position.set(x, 0.07, z);
+  scene.add(dirt);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    addFlower(x + Math.cos(a) * 0.32, z + Math.sin(a) * 0.32, colors[i % colors.length]);
+  }
+}
+function buildBunting(x, z, rotY, width, colors, height = 2.5) {
+  const count = Math.max(5, Math.round(width / 0.35));
+  const g = new THREE.Group();
+  for (let i = 0; i < count; i++) {
+    const t = i / (count - 1);
+    const lx = (t - 0.5) * width;
+    const sag = Math.sin(t * Math.PI) * 0.16;
+    const flag = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 3), toonMat(colors[i % colors.length]));
+    flag.rotation.z = Math.PI;
+    flag.position.set(lx, -sag, 0);
+    g.add(flag);
+  }
+  g.rotation.y = rotY;
+  g.position.set(x, height, z);
+  scene.add(g);
+}
+function buildCrateStack(x, z) {
+  const g = new THREE.Group();
+  [[0, 0.17, 0, 0xc9a47e], [0.32, 0.17, 0.06, 0xd9b98a], [0.14, 0.5, 0.02, 0xead9b6]].forEach(([dx, dy, dz, col]) => {
+    const c = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.34), toonMat(col, woodTex));
+    c.position.set(dx, dy, dz); c.castShadow = true; c.receiveShadow = true;
+    g.add(c);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildShelfUnit(x, z, rotY) {
+  const g = new THREE.Group();
+  const back = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.35, 0.08), toonMat(0xead9b6, woodTex));
+  back.position.set(0, 0.76, -0.1); g.add(back);
+  const itemCols = [0xfdf6e9, 0xf3b38a, 0xd6d8c2, 0xe8e2cf];
+  [0.22, 0.72, 1.22].forEach((y, row) => {
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.05, 0.34), toonMat(0xc9a47e, woodTex));
+    shelf.position.set(0, y, 0.06); shelf.castShadow = true;
+    g.add(shelf);
+    for (let i = 0; i < 3; i++) {
+      const item = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), toonMat(itemCols[(row + i) % itemCols.length]));
+      item.position.set(-0.55 + i * 0.55, y + 0.12, 0.06);
+      item.castShadow = true;
+      g.add(item);
+    }
+  });
+  g.rotation.y = rotY;
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildRug(x, z, r, color) {
+  const rug = new THREE.Mesh(new THREE.CircleGeometry(r, 24), toonMat(color));
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(x, 0.17, z);
+  rug.receiveShadow = true;
+  scene.add(rug);
+}
+function buildGiftBoxPile(x, z) {
+  const g = new THREE.Group();
+  [[0, 0.18, 0, 0.36, 0xffd0dc], [0.3, 0.13, 0.22, 0.26, 0xcfe9ff], [-0.26, 0.15, 0.18, 0.3, 0xfff1c9]].forEach(([dx, dy, dz, s, col]) => {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), toonMat(col));
+    box.position.set(dx, dy, dz); box.castShadow = true;
+    g.add(box);
+    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(s * 1.02, s * 0.18, s * 0.18), toonMat(0xffffff));
+    ribbon.position.set(dx, dy, dz); g.add(ribbon);
+    const ribbon2 = new THREE.Mesh(new THREE.BoxGeometry(s * 0.18, s * 0.18, s * 1.02), toonMat(0xffffff));
+    ribbon2.position.set(dx, dy, dz); g.add(ribbon2);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildTreasureChest(x, z) {
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.4), toonMat(0xc9a47e, woodTex));
+  base.position.y = 0.2; base.castShadow = true;
+  g.add(base);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.4, 12, 1, false, 0, Math.PI), toonMat(0xd9b98a, woodTex));
+  lid.rotation.z = Math.PI / 2; lid.position.set(0, 0.37, 0); lid.castShadow = true;
+  g.add(lid);
+  const latch = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), toonMat(0xffd66b));
+  latch.position.set(0, 0.34, 0.2); g.add(latch);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildBalloonCluster(x, z, colors) {
+  colors.forEach((col, i) => {
+    const g = new THREE.Group();
+    const balloon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), toonMat(col));
+    balloon.scale.set(1, 1.2, 1);
+    balloon.position.y = 1.7 + i * 0.05;
+    balloon.castShadow = true;
+    g.add(balloon);
+    const string = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 1.3, 4), toonMat(0xcccccc));
+    string.position.y = 1.0; g.add(string);
+    g.position.set(x + (i - (colors.length - 1) / 2) * 0.3, 0, z);
+    scene.add(g);
+    g.userData.baseY = 0;
+    g.userData.phase = i * 1.3;
+    g.userData.__floating = true;
+    floatingItems.push(g);
+  });
+}
+function buildFencePost(x, z, rotY, len = 1.2) {
+  const g = new THREE.Group();
+  [-len / 2, len / 2].forEach((dx) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 6), toonMat(0xead9b6, woodTex));
+    post.position.set(dx, 0.25, 0); g.add(post);
+  });
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.04), toonMat(0xead9b6, woodTex));
+  rail.position.y = 0.34; g.add(rail);
+  const rail2 = new THREE.Mesh(new THREE.BoxGeometry(len, 0.07, 0.04), toonMat(0xead9b6, woodTex));
+  rail2.position.y = 0.15; g.add(rail2);
+  g.rotation.y = rotY;
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+
 function buildPavilionShell(x, z, roofColor, roofType) {
   const g = new THREE.Group();
   const baseR = 5.4;
@@ -490,6 +644,16 @@ function buildWelcomeZone(npcType) {
   banner.position.set(x, 2.1, z - 4.3);
   scene.add(banner);
 
+  // 공간을 채우는 소품들: 러그, 벤치, 선물상자, 풍선, 입구 깃발 장식
+  buildRug(x, z + 1.0, 1.9, 0xffe3ee);
+  buildBench(x - 2.5, z + 0.2, Math.PI * 0.32);
+  buildBench(x + 2.5, z + 0.2, -Math.PI * 0.32);
+  buildGiftBoxPile(x - 2.4, z - 2.7);
+  buildBalloonCluster(x + 2.3, z - 2.7, [0xff9ec4, 0xffd66b, 0xcfe9ff]);
+  buildBunting(x, z + 3.3, 0, 6.0, [0xff9ec4, 0xffd66b, 0xcfe9ff, 0xffffff], 2.75);
+  buildFlowerBed(x - 4.4, z + 2.2, [0xff9ec4, 0xffffff]);
+  buildFlowerBed(x + 4.4, z + 2.2, [0xff9ec4, 0xffffff]);
+
   addInteractable({
     key: 'welcome', x, z: z + 0.6, r: 3.0,
     emoji: ANIMAL_INFO[npcType].emoji, name: ANIMAL_INFO[npcType].label,
@@ -568,6 +732,14 @@ function buildShowroomZone() {
     floatingItems.push(item);
   });
 
+  // 공간을 채우는 소품들: 선반, 러그, 입구 장식, 화분
+  buildShelfUnit(x - 2.3, z - 4.0, 0);
+  buildShelfUnit(x + 2.3, z - 4.0, 0);
+  buildRug(x, z - 1.4, 2.3, 0xeaf6ff);
+  buildCrateStack(x - 2.6, z + 2.6);
+  buildFlowerBed(x + 2.7, z + 2.6, [0x7fd1e8, 0xffffff]);
+  buildBunting(x, z + 3.3, 0, 6.0, [0xa8c9d6, 0xffffff, 0xf3b38a, 0xfdf6e9], 2.75);
+
   addInteractable({
     key: 'showroom', x, z: z - 1.2, r: 3.4,
     emoji: '🛍️', name: '디어리 상점',
@@ -609,6 +781,18 @@ function buildPhotoZone() {
   mark.position.set(x, 0.17, z + 1.0);
   scene.add(mark);
 
+  // 공간을 채우는 소품들: 풍선, 화단, 가로등, 마스코트 인형
+  buildBalloonCluster(x - 2.0, z - 2.0, [0xffd0dc, 0xfff1c9, 0xcfe9ff]);
+  buildBalloonCluster(x + 2.0, z - 2.0, [0xffd0dc, 0xfff1c9, 0xcfe9ff]);
+  buildFlowerBed(x - 2.7, z + 2.4, [0xffd66b, 0xffffff]);
+  buildFlowerBed(x + 2.7, z + 2.4, [0xffd66b, 0xffffff]);
+  buildLamp(x - 2.1, z - 0.2);
+  buildLamp(x + 2.1, z - 0.2);
+  const mascot = buildProductMesh({ shape: 'plush', color: 0xfdf6e9 });
+  mascot.scale.set(2.1, 2.1, 2.1);
+  mascot.position.set(x, 0, z - 3.2);
+  scene.add(mascot);
+
   addInteractable({
     key: 'photo', x, z: z + 1.0, r: 2.8,
     emoji: '📸', name: '포토존',
@@ -641,6 +825,14 @@ function buildMissionZone(npcType) {
     box.userData.__spin = true;
     floatingItems.push(box);
   }
+
+  // 공간을 채우는 소품들: 러그, 보물상자, 깃발, 화단
+  buildRug(x, z - 1.2, 2.0, 0xeef5e0);
+  buildTreasureChest(x - 2.3, z - 2.8);
+  buildTreasureChest(x + 2.3, z - 2.8);
+  buildFlowerBed(x - 4.3, z + 2.2, [0xffd66b, 0xff9ec4]);
+  buildFlowerBed(x + 4.3, z + 2.2, [0xffd66b, 0xff9ec4]);
+  buildBunting(x, z + 3.3, 0, 6.0, [0xa3b97c, 0xffd66b, 0xffffff, 0xff9ec4], 2.75);
 
   addInteractable({
     key: 'mission', x, z: z - 0.4, r: 3.0,
@@ -1019,6 +1211,38 @@ function buildWorld(playerType) {
     const r = 6 + Math.random() * 46;
     addFlower(Math.cos(ang) * r, Math.sin(ang) * r, flowerColors[i % flowerColors.length]);
   }
+  // 안쪽(오솔길 주변) 여백도 휑하지 않도록 소품으로 채움
+  for (let i = 0; i < 16; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const r = 9 + Math.random() * 11;
+    if (Math.random() < 0.6) addBush(Math.cos(ang) * r, Math.sin(ang) * r);
+    else addFlower(Math.cos(ang) * r, Math.sin(ang) * r, flowerColors[i % flowerColors.length]);
+  }
+
+  // 오솔길 양옆 꾸미기 (화단 → 가로등 → 벤치/울타리 순으로 안쪽→바깥쪽 배치)
+  const pathDirs = [
+    { dx: 0, dz: -1 }, { dx: 0, dz: 1 }, { dx: -1, dz: 0 }, { dx: 1, dz: 0 },
+  ];
+  pathDirs.forEach((d) => {
+    const perp = d.dz !== 0 ? { dx: 1, dz: 0 } : { dx: 0, dz: 1 };
+    [-1, 1].forEach((side) => {
+      const off = side * 2.1;
+      const p1 = { x: d.dx * 7 + perp.dx * off, z: d.dz * 7 + perp.dz * off };
+      buildFlowerBed(p1.x, p1.z, flowerColors);
+      const p2 = { x: d.dx * 11.5 + perp.dx * off, z: d.dz * 11.5 + perp.dz * off };
+      buildLamp(p2.x, p2.z);
+      const p3 = { x: d.dx * 15.3 + perp.dx * off, z: d.dz * 15.3 + perp.dz * off };
+      if (side > 0) buildBench(p3.x, p3.z, Math.atan2(d.dx, d.dz) + Math.PI / 2 * side);
+      else buildCrateStack(p3.x, p3.z);
+    });
+    // 광장 쪽 작은 울타리 포인트(입구 느낌)
+    const gatePerp = perp;
+    [-1, 1].forEach((side) => {
+      const gx = d.dx * 4.6 + gatePerp.dx * side * 1.6;
+      const gz = d.dz * 4.6 + gatePerp.dz * side * 1.6;
+      buildFencePost(gx, gz, Math.atan2(gatePerp.dx, gatePerp.dz));
+    });
+  });
 
   // 4개 공간
   const pool = ANIMALS.filter((a) => a !== playerType);
