@@ -15,6 +15,8 @@ const WORLD_R = 56;
 // 따라오도록 고정값으로 변경 — 조이스틱을 민 방향이 화면에서 항상 같은 방향으로
 // 느껴지도록 하기 위함. 더 이상 "캐릭터 뒤"를 쫓아다니며 회전하지 않는다.)
 const CAM_OFFSET = new THREE.Vector3(0, 9.4, 11.6);
+// 건물(전시존 발판) 안에 들어갔을 때 자동으로 바뀌는, 더 가깝고 낮은 실내용 카메라 각도.
+const CAM_OFFSET_INDOOR = new THREE.Vector3(0, 7.4, 9.1);
 const CAM_LOOK_HEIGHT = 1.1;
 
 // DEARI(디어리) 캐릭터 매핑 — 이름·외형색은 이지민의 확정된 DEARI 브랜드 설정을 따름
@@ -30,6 +32,26 @@ const ANIMAL_INFO = {
 // 캐릭터 일러스트 원본 이미지 가로세로 비율 (스프라이트가 찌그러지지 않도록)
 const CHAR_ASPECT = { dog: 512 / 498, cat: 512 / 427, fox: 512 / 491, rabbit: 392 / 512 };
 const charTextureCache = {};
+// 각 전시존 발판(높이 0.3)의 중심 — 스프라이트 캐릭터가 발판 가장자리를 지날 때
+// 발판 테두리에 몸이 걸쳐 파묻혀 보이지 않도록, 발판 위에서는 캐릭터를 그만큼 띄워준다.
+const ZONE_CENTERS = [{ x: 0, z: -18 }, { x: -18, z: 0 }, { x: 18, z: 0 }, { x: 0, z: 18 }];
+const ZONE_PLATFORM_R = 5.4;
+const ZONE_PLATFORM_H = 0.3;
+function getFloorHeight(x, z) {
+  let maxH = 0;
+  const edge = 0.6;
+  for (const c of ZONE_CENTERS) {
+    const d = Math.hypot(x - c.x, z - c.z);
+    let h = 0;
+    if (d < ZONE_PLATFORM_R - edge) h = ZONE_PLATFORM_H;
+    else if (d < ZONE_PLATFORM_R + edge) {
+      const t = (ZONE_PLATFORM_R + edge - d) / (edge * 2);
+      h = ZONE_PLATFORM_H * Math.max(0, Math.min(1, t));
+    }
+    if (h > maxH) maxH = h;
+  }
+  return maxH;
+}
 function getCharTexture(type) {
   if (!charTextureCache[type]) {
     const tex = new THREE.TextureLoader().load(`./assets/char-${type}.png`);
@@ -719,7 +741,7 @@ function buildWelcomeZone(npcType) {
   buildAwning(x, z, 0xe9a9b8, 0xfff0f4);
 
   const { group: npc } = buildCharacter(npcType, 1.05);
-  npc.position.set(x, 0, z + 1.6);
+  npc.position.set(x, ZONE_PLATFORM_H, z + 1.6);
   npc.rotation.y = Math.PI;
   scene.add(npc);
 
@@ -892,7 +914,7 @@ function updateWanderers(dt, t) {
       }
     }
     const bob = Math.abs(Math.sin(t * 5 + w.phase)) * 0.05;
-    w.group.position.set(w.pos.x, bob, w.pos.z);
+    w.group.position.set(w.pos.x, getFloorHeight(w.pos.x, w.pos.z) + bob, w.pos.z);
   });
 }
 
@@ -962,7 +984,7 @@ function buildMissionZone(npcType) {
   buildAwning(x, z, 0xa3b97c, 0xeef5e0);
 
   const { group: npc } = buildCharacter(npcType, 1.0);
-  npc.position.set(x, 0, z - 1.4);
+  npc.position.set(x, ZONE_PLATFORM_H, z - 1.4);
   scene.add(npc);
 
   // 떠다니는 미션 상자
@@ -1544,23 +1566,30 @@ function animate() {
   if (state.pos.y <= 0) { state.pos.y = 0; state.velY = 0; state.grounded = true; }
 
   const bob = state.walking ? Math.abs(Math.sin(performance.now() * 0.012)) * 0.06 : 0;
-  player.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
+  const playerFloorY = getFloorHeight(state.pos.x, state.pos.z);
+  player.position.set(state.pos.x, playerFloorY + state.pos.y + bob, state.pos.z);
   player.rotation.y = state.facing;
 
   // 카메라 추적: 캐릭터가 바라보는 방향과 무관하게 항상 같은 각도(고정 아이소메트릭)로
   // 따라오게 해서, 조이스틱/키보드 입력 방향이 화면에서 항상 같은 방향으로 느껴지게 한다.
   // (지붕/벽에 파묻히지 않도록 레이캐스트로 거리만 보정)
   const lookTarget = new THREE.Vector3(state.pos.x, state.pos.y + CAM_LOOK_HEIGHT, state.pos.z);
+  // 발판 위(건물 안)에 들어선 정도에 맞춰 바깥용/실내용 카메라 각도를 자동으로 섞는다.
+  const indoorT = Math.max(0, Math.min(1, playerFloorY / ZONE_PLATFORM_H));
+  const camOffsetNow = CAM_OFFSET.clone().lerp(CAM_OFFSET_INDOOR, indoorT);
   const idealCamPos = new THREE.Vector3(
-    state.pos.x + CAM_OFFSET.x,
-    state.pos.y + CAM_OFFSET.y,
-    state.pos.z + CAM_OFFSET.z
+    state.pos.x + camOffsetNow.x,
+    state.pos.y + camOffsetNow.y,
+    state.pos.z + camOffsetNow.z
   );
   const diff = idealCamPos.clone().sub(lookTarget);
   const fullDist = diff.length() || 0.0001;
   const dir3 = diff.clone().multiplyScalar(1 / fullDist);
   let finalDist = fullDist;
-  if (camRay && cameraOccluders.length) {
+  // 실내용 오프셋은 이미 자기 지붕/벽에 안 걸리게 맞춰둔 값이라, 발판 위(건물 안)에서는
+  // 레이캐스트 보정을 쓰지 않는다 (안 그러면 자기 지붕 경사면에 레이가 걸려 카메라가
+  // 지붕 밑에 파묻히듯 지나치게 가까워지는 문제가 생긴다).
+  if (camRay && cameraOccluders.length && indoorT < 0.001) {
     camRay.set(lookTarget, dir3);
     camRay.near = 0.05;
     camRay.far = fullDist;
