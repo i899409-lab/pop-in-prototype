@@ -190,6 +190,66 @@ function makePathTexture(baseHex) {
   tex.repeat.set(4, 10);
   return tex;
 }
+function makeStripeTexture(color1, color2) {
+  const size = 64;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  const stripes = 8;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? hex(color1) : hex(color2);
+    ctx.fillRect(i * (size / stripes), 0, size / stripes, size);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function buildAwning(x, z, color1, color2) {
+  // 가게 입구 위 줄무늬 차양 — 상점가 느낌을 내기 위한 소품 (존마다 색이 달라 외형 구분이 쉬워짐)
+  const g = new THREE.Group();
+  const tex = makeStripeTexture(color1, color2);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.12, 1.1), new THREE.MeshToonMaterial({ color: 0xffffff, map: tex, gradientMap: toonGrad }));
+  canopy.rotation.x = -0.25;
+  canopy.position.set(0, 2.55, 1.75);
+  canopy.castShadow = true;
+  g.add(canopy);
+  for (let i = 0; i < 9; i++) {
+    const t = i / 8;
+    const scallop = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.3, 8), new THREE.MeshToonMaterial({ color: i % 2 === 0 ? color1 : color2, gradientMap: toonGrad }));
+    scallop.rotation.x = Math.PI;
+    scallop.position.set((t - 0.5) * 3.3, 2.18, 2.26);
+    g.add(scallop);
+  }
+  [-1.55, 1.55].forEach((dx) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 2.55, 6), toonMat(0xffffff));
+    pole.position.set(dx, 1.28, 2.26);
+    g.add(pole);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+function buildCraftTable(x, z) {
+  const g = new THREE.Group();
+  const table = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.62, 0.7), toonMat(0xead9b6, woodTex));
+  table.position.y = 0.31; table.castShadow = true; table.receiveShadow = true;
+  g.add(table);
+  const kiln = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.4, 12), toonMat(0xf3b38a));
+  kiln.position.set(-0.25, 0.82, 0); kiln.castShadow = true;
+  g.add(kiln);
+  const glow = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
+  glow.position.set(-0.25, 0.9, 0.2);
+  g.add(glow);
+  const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.14, 0.22, 12), toonMat(0xc9a47e, woodTex));
+  basket.position.set(0.35, 0.73, 0.05); basket.castShadow = true;
+  g.add(basket);
+  [0xfdf6e9, 0xff9ec4, 0xcfe9ff].forEach((col, i) => {
+    const yarn = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), toonMat(col));
+    yarn.position.set(0.35 + Math.cos(i * 2) * 0.08, 0.86, 0.05 + Math.sin(i * 2) * 0.08);
+    g.add(yarn);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
 function makeLabelSprite(emoji, text, bg = 'rgba(255,255,255,0.95)') {
   const c = document.createElement('canvas');
   c.width = 256; c.height = 108;
@@ -633,6 +693,7 @@ function buildWelcomeZone(npcType) {
   const x = 0, z = -18;
   buildPavilionShell(x, z, 0xe9a9b8, 'cone');
   buildSignPost(x, z, '🏠', '웰컴존', 'rgba(255,236,245,0.96)');
+  buildAwning(x, z, 0xe9a9b8, 0xfff0f4);
 
   const { group: npc } = buildCharacter(npcType, 1.05);
   npc.position.set(x, 0, z + 1.6);
@@ -710,6 +771,7 @@ function buildShowroomZone() {
   const x = -18, z = 0;
   buildPavilionShell(x, z, 0xa8c9d6, 'box');
   buildSignPost(x, z, '🛍️', '쇼룸존', 'rgba(230,248,255,0.96)');
+  buildAwning(x, z, 0xa8c9d6, 0xeaf6ff);
 
   const angles = [-0.9, -0.3, 0.3, 0.9];
   PRODUCTS.forEach((p, i) => {
@@ -740,6 +802,14 @@ function buildShowroomZone() {
   buildFlowerBed(x + 2.7, z + 2.6, [0x7fd1e8, 0xffffff]);
   buildBunting(x, z + 3.3, 0, 6.0, [0xa8c9d6, 0xffffff, 0xf3b38a, 0xfdf6e9], 2.75);
 
+  // 디어리 굿즈 제작 체험 (상품 제작/가공 화면 데모)
+  buildCraftTable(x + 1.7, z + 0.9);
+  addInteractable({
+    key: 'craft', x: x + 1.7, z: z + 0.9, r: 1.8,
+    emoji: '🧵', name: '디어리 공방',
+    onTrigger: () => openCraft(),
+  });
+
   addInteractable({
     key: 'showroom', x, z: z - 1.2, r: 3.4,
     emoji: '🛍️', name: '디어리 상점',
@@ -761,6 +831,7 @@ function buildPhotoZone() {
   const x = 18, z = 0;
   buildPavilionShell(x, z, 0xe8c06e, 'cone');
   buildSignPost(x, z, '📸', '포토존', 'rgba(255,248,230,0.96)');
+  buildAwning(x, z, 0xe8c06e, 0xfff6e0);
 
   const backdrop = new THREE.Mesh(
     new THREE.CylinderGeometry(3.6, 3.6, 2.6, 24, 1, true, Math.PI * 0.25, Math.PI * 1.5),
@@ -810,6 +881,7 @@ function buildMissionZone(npcType) {
   const x = 0, z = 18;
   buildPavilionShell(x, z, 0xa3b97c, 'coneFlag');
   buildSignPost(x, z, '🎯', '미션굿즈존', 'rgba(240,250,230,0.96)');
+  buildAwning(x, z, 0xa3b97c, 0xeef5e0);
 
   const { group: npc } = buildCharacter(npcType, 1.0);
   npc.position.set(x, 0, z - 1.4);
@@ -922,6 +994,83 @@ function closeDialogue() {
   }
 }
 dlgClose.onclick = closeDialogue;
+
+/* ---------------- 디어리 굿즈 제작 체험 ---------------- */
+const CRAFT_RECIPES = {
+  fluff: { emoji: '🐾', name: '말랑이 키링 인형' },
+  ribbon: { emoji: '🎀', name: '사쉐 키링' },
+  wood: { emoji: '📖', name: '스토리 키링북' },
+};
+const craftEl = document.getElementById('craftPanel');
+const craftIngredientsEl = document.getElementById('craftIngredients');
+const craftOvenEl = document.getElementById('craftOven');
+const craftBarEl = document.getElementById('craftBar');
+const craftStatusEl = document.getElementById('craftStatus');
+const craftResultEl = document.getElementById('craftResult');
+const craftMakeBtn = document.getElementById('craftMakeBtn');
+const craftSubEl = document.getElementById('craftSub');
+let craftSelected = null;
+let craftTimer = null;
+
+function resetCraftPanel() {
+  craftSelected = null;
+  craftSubEl.textContent = '재료를 하나 골라서 나만의 굿즈를 만들어보세요';
+  craftStatusEl.textContent = '재료를 선택해주세요';
+  craftBarEl.style.width = '0%';
+  craftMakeBtn.disabled = true;
+  craftMakeBtn.textContent = '제작하기';
+  craftIngredientsEl.classList.remove('hidden');
+  craftOvenEl.classList.remove('hidden');
+  craftResultEl.classList.add('hidden');
+  document.querySelectorAll('.craft-ing').forEach((b) => b.classList.remove('selected'));
+  if (craftTimer) { clearInterval(craftTimer); craftTimer = null; }
+}
+function openCraft() {
+  resetCraftPanel();
+  state.controlsEnabled = false;
+  craftEl.classList.remove('hidden');
+}
+function closeCraft() {
+  craftEl.classList.add('hidden');
+  state.controlsEnabled = true;
+  if (craftTimer) { clearInterval(craftTimer); craftTimer = null; }
+}
+document.querySelectorAll('.craft-ing').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (craftMakeBtn.textContent !== '제작하기') return;
+    document.querySelectorAll('.craft-ing').forEach((b) => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    craftSelected = btn.dataset.ing;
+    craftMakeBtn.disabled = false;
+    craftStatusEl.textContent = '준비 완료! 제작하기를 눌러보세요';
+  });
+});
+craftMakeBtn.addEventListener('click', () => {
+  if (!craftResultEl.classList.contains('hidden')) { resetCraftPanel(); return; }
+  if (!craftSelected || craftMakeBtn.disabled) return;
+  craftMakeBtn.disabled = true;
+  const steps = ['재료 손질 중...', '모양 잡는 중...', '마무리 중...'];
+  let pct = 0, stepIdx = 0;
+  craftStatusEl.textContent = steps[0];
+  craftTimer = setInterval(() => {
+    pct += 4;
+    craftBarEl.style.width = Math.min(pct, 100) + '%';
+    const nextStep = Math.floor(pct / 34);
+    if (nextStep !== stepIdx && nextStep < steps.length) { stepIdx = nextStep; craftStatusEl.textContent = steps[stepIdx]; }
+    if (pct >= 100) {
+      clearInterval(craftTimer); craftTimer = null;
+      const result = CRAFT_RECIPES[craftSelected];
+      document.getElementById('craftResultEmoji').textContent = result.emoji;
+      document.getElementById('craftResultName').textContent = result.name;
+      craftIngredientsEl.classList.add('hidden');
+      craftOvenEl.classList.add('hidden');
+      craftResultEl.classList.remove('hidden');
+      craftMakeBtn.textContent = '다시 만들기';
+      craftMakeBtn.disabled = false;
+    }
+  }, 60);
+});
+document.getElementById('craftClose').addEventListener('click', closeCraft);
 
 /* ---------------- 토스트 ---------------- */
 const toastEl = document.getElementById('archiveToast');

@@ -115,6 +115,28 @@
   <button class="dlg-close" id="dlgClose">✕</button>
 </div>
 
+<!-- 디어리 굿즈 제작 체험 -->
+<div id="craftPanel" class="craft-panel hidden">
+  <div class="craft-header">🧸 디어리 굿즈 만들기</div>
+  <p class="craft-sub" id="craftSub">재료를 하나 골라서 나만의 굿즈를 만들어보세요</p>
+  <div class="craft-ingredients" id="craftIngredients">
+    <button class="craft-ing" data-ing="fluff">🧶<span>솜뭉치</span></button>
+    <button class="craft-ing" data-ing="ribbon">🎀<span>리본</span></button>
+    <button class="craft-ing" data-ing="wood">🪵<span>원목링</span></button>
+  </div>
+  <div class="craft-oven" id="craftOven">
+    <div class="craft-progress"><div class="craft-progress-bar" id="craftBar"></div></div>
+    <p class="craft-status" id="craftStatus">재료를 선택해주세요</p>
+  </div>
+  <div class="craft-result hidden" id="craftResult">
+    <div class="craft-result-emoji" id="craftResultEmoji">🎁</div>
+    <div class="craft-result-name" id="craftResultName">말랑이 키링 인형</div>
+    <p class="craft-result-note">완성! 쇼룸에서 실제로 만나볼 수 있어요.</p>
+  </div>
+  <button class="btn-primary craft-make-btn" id="craftMakeBtn" disabled>제작하기</button>
+  <button class="craft-close" id="craftClose">✕</button>
+</div>
+
 <!-- 토스트 -->
 <div id="archiveToast" class="toast">
   🍃 팝업이 끝나도 이 마을은 <b>상설 아카이브</b>로 남아요. 디어리 친구들이 언제든 기다리고 있을게요.

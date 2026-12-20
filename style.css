@@ -174,6 +174,37 @@ html,body{height:100%; margin:0; overflow:hidden; background:#0E1116;}
 }
 .coupon-line{font-family:'Jua',sans-serif; font-size:19px; color:#E8639A; margin:4px 0;}
 
+/* ---- 디어리 굿즈 제작 체험 ---- */
+.craft-panel{
+  position:fixed; left:50%; bottom:0; transform:translateX(-50%); z-index:32;
+  width:100%; max-width:420px; background:var(--panel); border:3px solid #fff;
+  border-radius:22px 22px 0 0; padding:20px 50px 24px 20px;
+  box-shadow:0 -8px 24px rgba(91,70,54,0.18); text-align:center;
+}
+.craft-header{font-family:'Jua',sans-serif; font-size:16px; color:var(--text-1); margin-bottom:4px;}
+.craft-sub{font-size:12.5px; color:var(--text-2); margin:0 0 14px;}
+.craft-ingredients{display:flex; gap:10px; justify-content:center; margin-bottom:14px;}
+.craft-ing{
+  flex:1; max-width:110px; background:#fff; border:3px solid #fff; border-radius:16px; padding:12px 6px;
+  font-size:26px; cursor:pointer; box-shadow:0 4px 0 rgba(91,70,54,0.1); color:var(--text-2);
+}
+.craft-ing span{display:block; font-size:11px; margin-top:4px; font-family:'Gowun Dodum',sans-serif;}
+.craft-ing.selected{border-color:var(--pink); transform:translateY(2px); box-shadow:0 2px 0 rgba(91,70,54,0.1);}
+.craft-oven{margin-bottom:14px;}
+.craft-progress{width:100%; height:10px; background:#F3E9D6; border-radius:999px; overflow:hidden;}
+.craft-progress-bar{width:0%; height:100%; background:var(--pink); transition:width .25s linear;}
+.craft-status{font-size:11.5px; color:var(--text-3); margin:8px 0 0;}
+.craft-result{margin-bottom:10px;}
+.craft-result.hidden, .craft-ingredients.hidden, .craft-oven.hidden{display:none;}
+.craft-result-emoji{font-size:40px;}
+.craft-result-name{font-family:'Jua',sans-serif; font-size:17px; color:#E8639A; margin:4px 0;}
+.craft-result-note{font-size:12px; color:var(--text-2); margin:0;}
+.craft-make-btn{margin:0 auto;}
+.craft-close{
+  position:absolute; top:12px; right:12px; width:28px; height:28px; border-radius:50%;
+  background:#fff; border:none; color:var(--text-2); font-size:13px;
+}
+
 .toast{
   position:fixed; left:50%; bottom:200px; transform:translateX(-50%) translateY(14px);
   max-width:340px; width:86%; z-index:35;
