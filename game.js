@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three.module.js';
 
 /* ============================================================
-   POP-IN 3D — 하루핑 마을
+   POP-IN 3D — DEARI(디어리) 마을
    순수 Three.js 기반 3인칭 자유이동 미니 메타버스 프로토타입
    ============================================================ */
 
@@ -11,16 +11,21 @@ const SPEED = 5.4;
 const GRAVITY = 17;
 const JUMP_FORCE = 6.6;
 const WORLD_R = 56;
-const CAM_DIST = 6.4;
-const CAM_HEIGHT = 3.5;
-const CAM_LOOK_HEIGHT = 1.15;
+// 고정각 아이소메트릭 카메라 오프셋 (캐릭터가 도는 방향과 무관하게 항상 같은 각도에서
+// 따라오도록 고정값으로 변경 — 조이스틱을 민 방향이 화면에서 항상 같은 방향으로
+// 느껴지도록 하기 위함. 더 이상 "캐릭터 뒤"를 쫓아다니며 회전하지 않는다.)
+const CAM_OFFSET = new THREE.Vector3(0, 9.4, 11.6);
+const CAM_LOOK_HEIGHT = 1.1;
 
-const ANIMALS = ['rabbit', 'dog', 'cat', 'fox'];
+// DEARI(디어리) 캐릭터 매핑 — 이름·외형색은 이지민의 확정된 DEARI 브랜드 설정을 따름
+// (미오=고양이: 연한 갈색/크림 바탕 + 세로 줄무늬로 확정된 색 반영. 로이/보리/봄이는
+// 색이 별도로 확정되어 있지 않아, 각 캐릭터 이름·분위기에 어울리는 색으로 보완함.)
+const ANIMALS = ['cat', 'fox', 'dog', 'rabbit'];
 const ANIMAL_INFO = {
-  rabbit: { emoji: '🐰', label: '토끼', body: 0xfff6ea, accent: 0xffc2d6, dark: 0xe8c9d6 },
-  dog:    { emoji: '🐶', label: '강아지', body: 0xf3c896, accent: 0xffdfae, dark: 0xd89f5c },
-  cat:    { emoji: '🐱', label: '고양이', body: 0xf6e0c4, accent: 0xffc2d6, dark: 0xe0a86f },
-  fox:    { emoji: '🦊', label: '여우', body: 0xff9a4d, accent: 0xffffff, dark: 0xd9772c },
+  cat:    { emoji: '🐱', label: '미오', body: 0xfdf6e9, accent: 0xc9a47e, dark: 0xb6855a, catchphrase: '괜찮아? 더 필요한 거 없어?' },
+  fox:    { emoji: '🦊', label: '로이', body: 0xf3b38a, accent: 0xfff1e2, dark: 0xd98c5a, catchphrase: '근데 만약에…' },
+  dog:    { emoji: '🐶', label: '보리', body: 0xe8c89a, accent: 0xfff3dd, dark: 0xc9a06a, catchphrase: '…나도 가도 돼?' },
+  rabbit: { emoji: '🐰', label: '봄이', body: 0xfff1f3, accent: 0xffd6de, dark: 0xf0b9c4, catchphrase: '앗, 저거 봐!' },
 };
 
 /* ---------------- 전역 상태 ---------------- */
@@ -49,6 +54,7 @@ const clickables = []; // {mesh, onClick}
 const cameraOccluders = []; // 지붕/벽처럼 카메라가 뚫고 들어가면 안 되는 메시들
 
 let scene, camera, renderer, player, playerParts, toonGrad;
+let grassTex, woodTex, pathTex;
 let raycaster, pointer, camRay;
 const clock = new THREE.Clock();
 
@@ -71,11 +77,11 @@ function roundRect(ctx, x, y, w, h, r) {
 }
 function makeToonGradient() {
   const c = document.createElement('canvas');
-  c.width = 4; c.height = 1;
+  c.width = 6; c.height = 1;
   const ctx = c.getContext('2d');
-  const steps = [90, 150, 205, 255];
-  const img = ctx.createImageData(4, 1);
-  for (let i = 0; i < 4; i++) {
+  const steps = [78, 118, 158, 198, 230, 255];
+  const img = ctx.createImageData(6, 1);
+  for (let i = 0; i < 6; i++) {
     img.data[i * 4] = steps[i]; img.data[i * 4 + 1] = steps[i];
     img.data[i * 4 + 2] = steps[i]; img.data[i * 4 + 3] = 255;
   }
@@ -84,8 +90,105 @@ function makeToonGradient() {
   tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter;
   return tex;
 }
-function toonMat(color) {
-  return new THREE.MeshToonMaterial({ color, gradientMap: toonGrad });
+function toonMat(color, map) {
+  const opt = { color, gradientMap: toonGrad };
+  if (map) opt.map = map;
+  return new THREE.MeshToonMaterial(opt);
+}
+
+/* ---- 절차적 텍스처 (실제 자연스러운 질감을 흉내내기 위한 캔버스 생성 텍스처) ---- */
+function hexToRgb(hex) { return [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]; }
+function shade([r, g, b], amt) {
+  return `rgb(${Math.max(0, Math.min(255, r + amt))},${Math.max(0, Math.min(255, g + amt))},${Math.max(0, Math.min(255, b + amt))})`;
+}
+function makeGrassTexture(baseHex) {
+  const size = 256;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const base = hexToRgb(baseHex);
+  ctx.fillStyle = shade(base, 0); ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 2600; i++) {
+    const x = Math.random() * size, y = Math.random() * size;
+    const dark = Math.random() < 0.5;
+    ctx.fillStyle = shade(base, dark ? -(10 + Math.random() * 20) : (8 + Math.random() * 18));
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(x, y, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+  // 풀잎 느낌의 짧은 선
+  for (let i = 0; i < 500; i++) {
+    const x = Math.random() * size, y = Math.random() * size;
+    ctx.strokeStyle = shade(base, -(15 + Math.random() * 25));
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 3, y - 3 - Math.random() * 3); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(26, 26);
+  return tex;
+}
+function makeWoodTexture(baseHex) {
+  const size = 128;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const base = hexToRgb(baseHex);
+  ctx.fillStyle = shade(base, 0); ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 20; i++) {
+    const x = (i / 20) * size + (Math.random() - 0.5) * 4;
+    ctx.strokeStyle = shade(base, Math.random() < 0.5 ? -22 : 14);
+    ctx.globalAlpha = 0.5 + Math.random() * 0.3;
+    ctx.lineWidth = 1 + Math.random() * 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    for (let y = 0; y <= size; y += 16) ctx.lineTo(x + Math.sin(y * 0.1 + i) * 3, y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 3);
+  return tex;
+}
+function makeRoofTexture(baseHex) {
+  const size = 256;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const base = hexToRgb(baseHex);
+  ctx.fillStyle = shade(base, 10); ctx.fillRect(0, 0, size, size);
+  const rows = 8, cols = 8;
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      const w = size / cols, h = size / rows;
+      const x = col * w + (r % 2 === 0 ? 0 : w / 2);
+      const y = r * h;
+      ctx.fillStyle = shade(base, (r + col) % 2 === 0 ? -14 : 4);
+      ctx.beginPath();
+      ctx.arc(x, y + h * 0.3, w * 0.62, 0, Math.PI, false);
+      ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 2);
+  return tex;
+}
+function makePathTexture(baseHex) {
+  const size = 256;
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const base = hexToRgb(baseHex);
+  ctx.fillStyle = shade(base, 0); ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 70; i++) {
+    const x = Math.random() * size, y = Math.random() * size, r = 10 + Math.random() * 16;
+    ctx.fillStyle = shade(base, Math.random() < 0.5 ? -10 : 8);
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.7, Math.random() * Math.PI, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 10);
+  return tex;
 }
 function makeLabelSprite(emoji, text, bg = 'rgba(255,255,255,0.95)') {
   const c = document.createElement('canvas');
@@ -282,13 +385,36 @@ function addFlower(x, z, color) {
   g.position.set(x, 0, z);
   scene.add(g);
 }
+function buildRestTree(x, z) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.46, 2.6, 10), toonMat(0xc9a47e, woodTex));
+  trunk.position.y = 1.3; trunk.castShadow = true;
+  g.add(trunk);
+  const leafColors = [0xd6d8c2, 0xc3cf9e, 0xaebf86];
+  for (let i = 0; i < 3; i++) {
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(1.55 - i * 0.22, 12, 12), toonMat(leafColors[i]));
+    leaf.position.set(Math.sin(i * 2) * 0.3, 3.1 + i * 0.95, Math.cos(i * 2) * 0.25);
+    leaf.castShadow = true;
+    g.add(leaf);
+  }
+  // 이끼 쿠션(벤치 대용) — DEARI 팝업 기획의 '이끼 위 잠든 미오' 디테일을 오마주
+  const cushion = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), toonMat(0xaebf86));
+  cushion.scale.set(1, 0.42, 1);
+  cushion.position.set(1.5, 0.22, 0.6);
+  cushion.castShadow = true; cushion.receiveShadow = true;
+  g.add(cushion);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  addCircleCollider(x, z, 0.55);
+  addCircleCollider(x + 1.5, z + 0.6, 0.6);
+}
 
 /* ---------------- 파빌리온(4개 공간) ---------------- */
 function buildPavilionShell(x, z, roofColor, roofType) {
   const g = new THREE.Group();
   const baseR = 5.4;
 
-  const platform = new THREE.Mesh(new THREE.CylinderGeometry(baseR, baseR, 0.3, 24), toonMat(0xfff6e6));
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(baseR, baseR, 0.3, 24), toonMat(0xfdf6e9, woodTex));
   platform.position.y = 0.15;
   platform.receiveShadow = true;
   platform.castShadow = true;
@@ -298,7 +424,7 @@ function buildPavilionShell(x, z, roofColor, roofType) {
     [-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3],
   ];
   pillarPositions.forEach(([px, pz]) => {
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 2.7, 10), toonMat(0xffe9c9));
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 2.7, 10), toonMat(0xead9b6, woodTex));
     pillar.position.set(px, 1.65, pz);
     pillar.castShadow = true; pillar.receiveShadow = true;
     g.add(pillar);
@@ -309,9 +435,9 @@ function buildPavilionShell(x, z, roofColor, roofType) {
   // 항상 지붕 바깥에도 있도록 보장한다 (카메라가 지붕에 파묻히는 문제 방지).
   let roof;
   if (roofType === 'cone' || roofType === 'coneFlag') {
-    roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 1.9, 20), toonMat(roofColor));
+    roof = new THREE.Mesh(new THREE.ConeGeometry(4.9, 1.9, 20), toonMat(roofColor, makeRoofTexture(roofColor)));
   } else {
-    roof = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.5, 8.0), toonMat(roofColor));
+    roof = new THREE.Mesh(new THREE.BoxGeometry(10.0, 0.5, 8.0), toonMat(roofColor, makeRoofTexture(roofColor)));
     roof.rotation.x = -0.09;
   }
   roof.position.y = 3.35;
@@ -330,7 +456,7 @@ function buildPavilionShell(x, z, roofColor, roofType) {
   }
 
   // 뒷벽 (충돌 O)
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.4, 0.3), toonMat(0xfff0d8));
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(6.6, 2.4, 0.3), toonMat(0xfdf6e9, woodTex));
   wall.position.set(0, 1.5, -4.6);
   wall.castShadow = true; wall.receiveShadow = true;
   g.add(wall);
@@ -351,7 +477,7 @@ function buildSignPost(x, z, emoji, text, bg) {
 /* ===== 웰컴존 ===== */
 function buildWelcomeZone(npcType) {
   const x = 0, z = -18;
-  buildPavilionShell(x, z, 0xff9ec4, 'cone');
+  buildPavilionShell(x, z, 0xe9a9b8, 'cone');
   buildSignPost(x, z, '🏠', '웰컴존', 'rgba(255,236,245,0.96)');
 
   const { group: npc } = buildCharacter(npcType, 1.05);
@@ -366,59 +492,59 @@ function buildWelcomeZone(npcType) {
 
   addInteractable({
     key: 'welcome', x, z: z + 0.6, r: 3.0,
-    emoji: ANIMAL_INFO[npcType].emoji, name: '하루핑',
+    emoji: ANIMAL_INFO[npcType].emoji, name: ANIMAL_INFO[npcType].label,
     lines: [
-      '안녕하세요! 저는 캐릭터·굿즈 브랜드 "하루핑"의 마스코트예요.',
-      '하루핑은 창업 2년 차 대표 김하루님이 만든, 하루하루를 응원하는 작은 동물 친구예요.',
-      '이 공간은 메타버스 팝업스토어 "POP-IN" 안에 있는 하루핑 마을이에요.',
-      '쇼룸, 포토존, 미션굿즈존까지 전부 걸어서 자유롭게 둘러볼 수 있어요. 즐거운 시간 보내세요!',
+      `안녕! 나는 디어리 마을에 사는 ${ANIMAL_INFO[npcType].label}이야. "${ANIMAL_INFO[npcType].catchphrase}"`,
+      'DEARI(디어리)는 "사랑하는, 나에게."라는 마음으로 만든 작은 친구들의 힐링 캐릭터 브랜드야.',
+      '여기는 그 디어리 마을을 그대로 옮겨온 메타버스 팝업스토어 "POP-IN"이야.',
+      '디어리 상점, 포토존, 미션굿즈존까지 전부 걸어서 자유롭게 둘러볼 수 있어. 편하게 즐기다 가!',
     ],
   });
 }
 
-/* ===== 쇼룸존 ===== */
+/* ===== 쇼룸존 (디어리 굿즈 — 이지민의 DEARI 브랜드 확정 굿즈 라인업 반영) ===== */
 const PRODUCTS = [
-  { name: '하루핑 인형', price: '18,000원', shape: 'doll', color: 0xfff2e0 },
-  { name: '하루핑 스티커팩', price: '5,000원', shape: 'sticker', color: 0xffd66b },
-  { name: '하루핑 머그컵', price: '14,000원', shape: 'mug', color: 0xcfe9ff },
-  { name: '하루핑 에코백', price: '12,000원', shape: 'bag', color: 0xcbe8b8 },
+  { name: '말랑이 키링 인형', price: '22,000원', shape: 'plush', color: 0xfdf6e9 },
+  { name: '스토리 키링북', price: '9,000원', shape: 'book', color: 0xf7e5c9 },
+  { name: '사쉐 키링', price: '12,000원', shape: 'sachet', color: 0xd6d8c2 },
+  { name: '워리스톤', price: '7,000원', shape: 'stone', color: 0xe8e2cf },
 ];
 function buildProductMesh(p) {
   const g = new THREE.Group();
-  if (p.shape === 'doll') {
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 12), toonMat(p.color));
-    body.position.y = 0.26; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), toonMat(p.color));
-    head.position.y = 0.55; g.add(head);
+  if (p.shape === 'plush') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 14), toonMat(p.color));
+    body.scale.set(1, 0.92, 1);
+    body.position.y = 0.28; g.add(body);
     [-1, 1].forEach((s) => {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.16, 4, 6), toonMat(p.color));
-      ear.position.set(s * 0.07, 0.78, 0); g.add(ear);
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.13, 8), toonMat(p.color));
+      ear.position.set(s * 0.13, 0.48, 0); g.add(ear);
     });
-  } else if (p.shape === 'sticker') {
-    for (let i = 0; i < 3; i++) {
-      const sq = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 0.02), toonMat(i % 2 === 0 ? p.color : 0xff9ec4));
-      sq.position.set(i * 0.05 - 0.05, 0.25 + i * 0.07, i * 0.05);
-      sq.rotation.z = i * 0.15;
-      g.add(sq);
-    }
-  } else if (p.shape === 'mug') {
-    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.14, 0.3, 14), toonMat(p.color));
-    cup.position.y = 0.3; g.add(cup);
-    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 8, 16, Math.PI), toonMat(p.color));
-    handle.position.set(0.17, 0.3, 0); handle.rotation.y = Math.PI / 2; g.add(handle);
-  } else if (p.shape === 'bag') {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.14), toonMat(p.color));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 16), toonMat(0xcfcfcf));
+    ring.position.set(0, 0.56, 0); g.add(ring);
+  } else if (p.shape === 'book') {
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.38, 0.08), toonMat(p.color));
     body.position.y = 0.3; g.add(body);
-    [-1, 1].forEach((s) => {
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.02, 6, 12, Math.PI), toonMat(0x5b4636));
-      handle.position.set(s * 0.1, 0.52, 0); g.add(handle);
-    });
+    const spine = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.38, 0.08), toonMat(0xc9a47e));
+    spine.position.set(-0.135, 0.3, 0); g.add(spine);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 16), toonMat(0xcfcfcf));
+    ring.position.set(-0.1, 0.51, 0); g.add(ring);
+  } else if (p.shape === 'sachet') {
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.14, 6, 10), toonMat(p.color));
+    body.position.y = 0.3; g.add(body);
+    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.025, 6, 12, Math.PI), toonMat(0xf3b38a));
+    ribbon.position.set(0, 0.46, 0); ribbon.rotation.x = Math.PI / 2; g.add(ribbon);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.014, 8, 16), toonMat(0xcfcfcf));
+    ring.position.set(0, 0.56, 0); g.add(ring);
+  } else if (p.shape === 'stone') {
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), toonMat(p.color));
+    body.scale.set(1, 0.55, 0.78);
+    body.position.y = 0.17; g.add(body);
   }
   return g;
 }
 function buildShowroomZone() {
   const x = -18, z = 0;
-  buildPavilionShell(x, z, 0x7fd1e8, 'box');
+  buildPavilionShell(x, z, 0xa8c9d6, 'box');
   buildSignPost(x, z, '🛍️', '쇼룸존', 'rgba(230,248,255,0.96)');
 
   const angles = [-0.9, -0.3, 0.3, 0.9];
@@ -444,8 +570,8 @@ function buildShowroomZone() {
 
   addInteractable({
     key: 'showroom', x, z: z - 1.2, r: 3.4,
-    emoji: '🛍️', name: '쇼룸 안내',
-    lines: ['하루핑 쇼룸이에요. 선반 위 상품을 직접 클릭해서 구경해보세요!'],
+    emoji: '🛍️', name: '디어리 상점',
+    lines: ['디어리 굿즈 상점이에요. 선반 위 상품을 직접 클릭해서 구경해보세요!'],
   });
 }
 const floatingItems = [];
@@ -453,7 +579,7 @@ const floatingItems = [];
 function openProductDialogue(p) {
   openDialogue({
     emoji: '🛍️', name: p.name,
-    lines: [`${p.name} · ${p.price}`, '시즌 한정 하루핑 굿즈예요. 지금 팝업에서만 만날 수 있어요.'],
+    lines: [`${p.name} · ${p.price}`, '디어리 작은 친구들과 함께하는 굿즈예요. 지금 팝업에서만 만날 수 있어요.'],
     opts: [{ text: '🛒 스토어로 이동하기(목업)', action: () => { closeDialogue(); showToastNow('🛍️ 실제 서비스에서는 여기서 스토어로 연결돼요 (프로토타입 목업).'); } }],
   });
 }
@@ -461,7 +587,7 @@ function openProductDialogue(p) {
 /* ===== 포토존 ===== */
 function buildPhotoZone() {
   const x = 18, z = 0;
-  buildPavilionShell(x, z, 0xffd66b, 'cone');
+  buildPavilionShell(x, z, 0xe8c06e, 'cone');
   buildSignPost(x, z, '📸', '포토존', 'rgba(255,248,230,0.96)');
 
   const backdrop = new THREE.Mesh(
@@ -492,13 +618,13 @@ function buildPhotoZone() {
 
 /* ===== 미션굿즈존 ===== */
 const QUIZ = [
-  { q: '하루핑은 어떤 컨셉의 캐릭터일까요?', opts: ['로봇 캐릭터', '토끼 모티프 힐링 캐릭터', '공룡 캐릭터'], correct: 1 },
-  { q: '다음 중 하루핑 굿즈가 아닌 것은?', opts: ['스티커팩', '머그컵', '운동화'], correct: 2 },
+  { q: 'DEARI(디어리)의 슬로건은 무엇일까요?', opts: ['사랑하는, 나에게.', '언제나 네 곁에.', '오늘도 수고했어.'], correct: 0 },
+  { q: '디어리 마을 캐릭터 미오는 어떤 동물일까요?', opts: ['여우', '고양이', '친칠라'], correct: 1 },
   { q: '이 팝업 공간은 시즌이 끝나면 어떻게 될까요?', opts: ['완전히 사라진다', '상설 아카이브로 남아 다시 방문할 수 있다', '다른 브랜드로 바뀐다'], correct: 1 },
 ];
 function buildMissionZone(npcType) {
   const x = 0, z = 18;
-  buildPavilionShell(x, z, 0x8fd868, 'coneFlag');
+  buildPavilionShell(x, z, 0xa3b97c, 'coneFlag');
   buildSignPost(x, z, '🎯', '미션굿즈존', 'rgba(240,250,230,0.96)');
 
   const { group: npc } = buildCharacter(npcType, 1.0);
@@ -518,7 +644,7 @@ function buildMissionZone(npcType) {
 
   addInteractable({
     key: 'mission', x, z: z - 0.4, r: 3.0,
-    emoji: ANIMAL_INFO[npcType].emoji, name: '미션 요정',
+    emoji: ANIMAL_INFO[npcType].emoji, name: ANIMAL_INFO[npcType].label,
     onTrigger: () => startQuiz(),
   });
 }
@@ -550,13 +676,13 @@ function answerQuiz(isCorrect) {
   }
 }
 function finishQuiz() {
-  const code = 'HARUPING' + Math.floor(10 + Math.random() * 89);
+  const code = 'DEARI' + Math.floor(10 + Math.random() * 89);
   state.coupon = code;
   openDialogue({
     emoji: '🎁', name: '미션 완료!',
     lines: [
       `${QUIZ.length}문제 중 ${state.quiz.correct}문제를 맞혔어요. 수고하셨어요!`,
-      '아래 쿠폰 코드로 하루핑 굿즈 구매 시 할인을 받을 수 있어요.',
+      '아래 쿠폰 코드로 디어리 굿즈 구매 시 할인을 받을 수 있어요.',
       `🎫 쿠폰 코드: ${code}`,
     ],
     opts: [{ text: '확인', action: () => closeDialogue() }],
@@ -614,7 +740,7 @@ function showToast() {
 function showToastNow(text) {
   toastEl.innerHTML = text;
   showToast();
-  setTimeout(() => { toastEl.innerHTML = '🍃 팝업이 끝나도 이 마을은 <b>상설 아카이브</b>로 남아요. 언제든 다시 놀러 오세요!'; }, 4300);
+    setTimeout(() => { toastEl.innerHTML = '🍃 팝업이 끝나도 이 마을은 <b>상설 아카이브</b>로 남아요. 디어리 친구들이 언제든 기다리고 있을게요.'; }, 4300);
 }
 
 /* ---------------- 포즈 / 촬영 UI ---------------- */
@@ -663,7 +789,7 @@ function capturePhoto() {
   ctx.fillStyle = '#5B4636';
   ctx.font = `bold ${Math.round(out.height * 0.035)}px sans-serif`;
   ctx.textAlign = 'left';
-  ctx.fillText('🐾 HARUPING × POP-IN', pad + 18, out.height - pad - out.height * 0.035);
+  ctx.fillText('🐾 DEARI × POP-IN', pad + 18, out.height - pad - out.height * 0.035);
   ctx.textAlign = 'right';
   ctx.font = `${Math.round(out.height * 0.022)}px sans-serif`;
   ctx.fillText(new Date().toLocaleDateString('ko-KR'), out.width - pad - 18, out.height - pad - out.height * 0.035);
@@ -671,7 +797,7 @@ function capturePhoto() {
   const url = out.toDataURL('image/png');
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'haruping-popin-3d-photo.png';
+  a.download = 'deari-popin-3d-photo.png';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -815,8 +941,8 @@ function resolveCollision(nx, nz) {
 /* ---------------- 월드 생성 ---------------- */
 function buildWorld(playerType) {
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xcfefff);
-  scene.fog = new THREE.Fog(0xcfefff, 34, 92);
+  scene.background = new THREE.Color(0xd9f0f5);
+  scene.fog = new THREE.Fog(0xd9f0f5, 36, 95);
 
   camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 400);
 
@@ -829,10 +955,13 @@ function buildWorld(playerType) {
   if ('outputColorSpace' in renderer) renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   toonGrad = makeToonGradient();
+  grassTex = makeGrassTexture(0x9fd66f);
+  woodTex = makeWoodTexture(0xf7e5c9);
+  pathTex = makePathTexture(0xe6d3ab);
 
-  const hemi = new THREE.HemisphereLight(0xffffff, 0xcfe8b0, 1.0);
+  const hemi = new THREE.HemisphereLight(0xfff8ec, 0xc7cdae, 1.05);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+  const sun = new THREE.DirectionalLight(0xfff1d9, 1.5);
   sun.position.set(14, 22, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1536, 1536);
@@ -843,7 +972,7 @@ function buildWorld(playerType) {
   scene.add(sun);
 
   // 바닥
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 56), toonMat(0x9fe078));
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 56), toonMat(0x9fd66f, grassTex));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -862,8 +991,13 @@ function buildWorld(playerType) {
   scene.add(signBoard);
   // 중앙 이정표는 얇은 장식물이라 충돌 처리를 두지 않음 (주 이동 경로를 막지 않도록)
 
+  // 휴식의 나무 — DEARI 팝업 기획의 '휴식의 숲 · 중앙 큰 나무' 모티프를 작은
+  // 상징물로 가져온 랜드마크 (오솔길을 막지 않도록 대각선 빈 공간에 배치)
+  buildRestTree(8.2, 7.4);
+  buildRestTree(-8.2, -7.4);
+
   // 경로
-  const pathMat = toonMat(0xffe9c0);
+  const pathMat = toonMat(0xe6d3ab, pathTex);
   [[0, -9, 0, 18, false], [0, 9, 0, 18, false], [-9, 0, 18, 0, true], [9, 0, 18, 0, true]].forEach(([cx, cz, w, l, rotated]) => {
     const path = new THREE.Mesh(new THREE.PlaneGeometry(rotated ? l : w + 2.2, rotated ? w + 2.2 : l), pathMat);
     path.rotation.x = -Math.PI / 2;
@@ -945,13 +1079,14 @@ function animate() {
   player.position.set(state.pos.x, state.pos.y + bob, state.pos.z);
   player.rotation.y = state.facing;
 
-  // 카메라 추적 (지붕/벽에 파묻히지 않도록 레이캐스트로 거리 보정)
-  const fwd = forwardVector(state.facing);
+  // 카메라 추적: 캐릭터가 바라보는 방향과 무관하게 항상 같은 각도(고정 아이소메트릭)로
+  // 따라오게 해서, 조이스틱/키보드 입력 방향이 화면에서 항상 같은 방향으로 느껴지게 한다.
+  // (지붕/벽에 파묻히지 않도록 레이캐스트로 거리만 보정)
   const lookTarget = new THREE.Vector3(state.pos.x, state.pos.y + CAM_LOOK_HEIGHT, state.pos.z);
   const idealCamPos = new THREE.Vector3(
-    state.pos.x - fwd.x * CAM_DIST,
-    state.pos.y + CAM_HEIGHT,
-    state.pos.z - fwd.z * CAM_DIST
+    state.pos.x + CAM_OFFSET.x,
+    state.pos.y + CAM_OFFSET.y,
+    state.pos.z + CAM_OFFSET.z
   );
   const diff = idealCamPos.clone().sub(lookTarget);
   const fullDist = diff.length() || 0.0001;

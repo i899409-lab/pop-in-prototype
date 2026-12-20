@@ -24,6 +24,7 @@ html,body{height:100%; margin:0; overflow:hidden; background:#0E1116;}
 
 .eyebrow{font-size:11px; letter-spacing:.14em; color:var(--text-3); text-transform:uppercase; margin:0 0 14px;}
 .logo{font-family:'Jua',sans-serif; font-size:50px; margin:0; color:#FF8FB8; text-shadow:3px 3px 0 #fff;}
+.slogan{margin:6px 0 0; font-size:13px; color:var(--text-3); font-style:italic;}
 .tagline{color:var(--text-2); margin:10px 0 22px; font-size:14.5px; max-width:300px;}
 
 .char-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; max-width:340px; margin-bottom:22px;}
