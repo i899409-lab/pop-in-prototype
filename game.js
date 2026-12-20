@@ -16,7 +16,7 @@ const WORLD_R = 56;
 // 느껴지도록 하기 위함. 더 이상 "캐릭터 뒤"를 쫓아다니며 회전하지 않는다.)
 const CAM_OFFSET = new THREE.Vector3(0, 9.4, 11.6);
 // 건물(전시존 발판) 안에 들어갔을 때 자동으로 바뀌는, 더 가깝고 낮은 실내용 카메라 각도.
-const CAM_OFFSET_INDOOR = new THREE.Vector3(0, 2.6, 6.2);
+const CAM_OFFSET_INDOOR = new THREE.Vector3(0, 2.0, 3.6);
 const CAM_LOOK_HEIGHT = 1.1;
 
 // DEARI(디어리) 캐릭터 매핑 — 이름·외형색은 이지민의 확정된 DEARI 브랜드 설정을 따름
@@ -51,6 +51,17 @@ function getFloorHeight(x, z) {
     if (h > maxH) maxH = h;
   }
   return maxH;
+}
+// 현재 서 있는 발판의 중심 (가장 가까운 전시존). 실내 카메라를 플레이어가 아니라
+// 이 고정된 지점 기준으로 띄워야, 안쪽 간판·장식 옆을 지날 때 카메라가 그 소품에
+// 바짝 붙어버리는 일 없이 항상 입구 쪽의 안전한 자리에서 방 안을 바라보게 된다.
+function getNearestZoneCenter(x, z) {
+  let best = null, bestD = Infinity;
+  for (const c of ZONE_CENTERS) {
+    const d = Math.hypot(x - c.x, z - c.z);
+    if (d < ZONE_PLATFORM_R && d < bestD) { best = c; bestD = d; }
+  }
+  return best;
 }
 function getCharTexture(type) {
   if (!charTextureCache[type]) {
@@ -1573,15 +1584,28 @@ function animate() {
   // 카메라 추적: 캐릭터가 바라보는 방향과 무관하게 항상 같은 각도(고정 아이소메트릭)로
   // 따라오게 해서, 조이스틱/키보드 입력 방향이 화면에서 항상 같은 방향으로 느껴지게 한다.
   // (지붕/벽에 파묻히지 않도록 레이캐스트로 거리만 보정)
-  const lookTarget = new THREE.Vector3(state.pos.x, state.pos.y + CAM_LOOK_HEIGHT, state.pos.z);
+  // 캐릭터가 발판(건물 바닥) 위에 서 있을 때는 그만큼 띄워서 그리므로, 카메라가 보는 지점과
+  // 카메라 자신의 높이도 같이 올려줘야 캐릭터가 화면 중앙에 제대로 들어온다.
   // 발판 위(건물 안)에 들어선 정도에 맞춰 바깥용/실내용 카메라 각도를 자동으로 섞는다.
   const indoorT = Math.max(0, Math.min(1, playerFloorY / ZONE_PLATFORM_H));
-  const camOffsetNow = CAM_OFFSET.clone().lerp(CAM_OFFSET_INDOOR, indoorT);
-  const idealCamPos = new THREE.Vector3(
-    state.pos.x + camOffsetNow.x,
-    state.pos.y + camOffsetNow.y,
-    state.pos.z + camOffsetNow.z
+  // 실내에서는 화면 아래쪽 상호작용 버튼에 캐릭터 다리 쪽이 가리지 않도록, 보는 지점을
+  // 캐릭터 발쪽에 더 가깝게 낮춰서 캐릭터 전체가 화면 중앙보다 위로 올라오게 한다.
+  const lookHeightNow = CAM_LOOK_HEIGHT - indoorT * 0.3;
+  const lookTarget = new THREE.Vector3(state.pos.x, playerFloorY + state.pos.y + lookHeightNow, state.pos.z);
+  const outdoorIdealCamPos = new THREE.Vector3(
+    state.pos.x + CAM_OFFSET.x,
+    state.pos.y + CAM_OFFSET.y,
+    state.pos.z + CAM_OFFSET.z
   );
+  let idealCamPos = outdoorIdealCamPos;
+  if (indoorT > 0.001) {
+    // 실내용 카메라는 플레이어를 따라다니지 않고, 그 존의 입구 쪽 고정된 한 자리에서
+    // 플레이어 쪽으로 고개만 돌리듯 바라본다 (방 안을 돌아다녀도 간판·장식 옆으로
+    // 카메라가 바짝 붙는 일이 없게 하기 위함).
+    const zc = getNearestZoneCenter(state.pos.x, state.pos.z) || { x: state.pos.x, z: state.pos.z - CAM_OFFSET_INDOOR.z };
+    const indoorAnchor = new THREE.Vector3(zc.x + CAM_OFFSET_INDOOR.x, CAM_OFFSET_INDOOR.y, zc.z + CAM_OFFSET_INDOOR.z);
+    idealCamPos = outdoorIdealCamPos.clone().lerp(indoorAnchor, indoorT);
+  }
   const diff = idealCamPos.clone().sub(lookTarget);
   const fullDist = diff.length() || 0.0001;
   const dir3 = diff.clone().multiplyScalar(1 / fullDist);
