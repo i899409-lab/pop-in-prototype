@@ -33,7 +33,7 @@ html,body{height:100%; margin:0; overflow:hidden; background:#0E1116;}
   font-family:'Jua',sans-serif; font-size:14px; color:var(--text-2); cursor:pointer;
   box-shadow:0 5px 0 rgba(91,70,54,0.1);
 }
-.char-card .char-emoji{display:block; font-size:38px; margin-bottom:6px;}
+.char-thumb{display:block; width:56px; height:56px; object-fit:contain; margin:0 auto 6px;}
 .char-card.selected{border-color:var(--pink); color:#E8639A; transform:translateY(2px); box-shadow:0 3px 0 rgba(91,70,54,0.1);}
 
 .btn-primary{

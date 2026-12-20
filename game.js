@@ -27,6 +27,17 @@ const ANIMAL_INFO = {
   dog:    { emoji: '🐶', label: '보리', body: 0xe8c89a, accent: 0xfff3dd, dark: 0xc9a06a, catchphrase: '…나도 가도 돼?' },
   rabbit: { emoji: '🐰', label: '봄이', body: 0xfff1f3, accent: 0xffd6de, dark: 0xf0b9c4, catchphrase: '앗, 저거 봐!' },
 };
+// 캐릭터 일러스트 원본 이미지 가로세로 비율 (스프라이트가 찌그러지지 않도록)
+const CHAR_ASPECT = { dog: 512 / 498, cat: 512 / 427, fox: 512 / 491, rabbit: 392 / 512 };
+const charTextureCache = {};
+function getCharTexture(type) {
+  if (!charTextureCache[type]) {
+    const tex = new THREE.TextureLoader().load(`./assets/char-${type}.png`);
+    if ('colorSpace' in tex) tex.colorSpace = THREE.SRGBColorSpace;
+    charTextureCache[type] = tex;
+  }
+  return charTextureCache[type];
+}
 
 /* ---------------- 전역 상태 ---------------- */
 const state = {
@@ -275,135 +286,35 @@ function addClickable(mesh, onClick) { mesh.userData.__onClick = onClick; clicka
 
 /* ---------------- 캐릭터(동물) 생성 ---------------- */
 function buildCharacter(type, scale = 1) {
-  const info = ANIMAL_INFO[type];
+  // 2D 일러스트 스프라이트 기반 캐릭터 (사용자가 전달한 레퍼런스 이미지 사용).
+  // 항상 카메라를 향하는 빌보드라, 이동 방향에 따라 실제로 도는 모습은 없지만
+  // 그만큼 절차적 3D 모델로는 낼 수 없던 그림체를 그대로 보여줄 수 있다.
   const g = new THREE.Group();
   g.userData.type = type;
 
-  const bodyMat = toonMat(info.body);
-  const accentMat = toonMat(info.accent);
-  const darkMat = toonMat(info.dark);
-  const blackMat = new THREE.MeshToonMaterial({ color: 0x3a2e26, gradientMap: toonGrad });
+  const aspect = CHAR_ASPECT[type] || 1;
+  const height = 1.6 * scale;
+  const width = height * aspect;
 
-  // 몸통
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 16, 14), bodyMat);
-  body.scale.set(1, 0.88, 1.05);
-  body.position.y = 0.52;
-  body.castShadow = true;
-  g.add(body);
-
-  // 머리
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.4, 16, 14), bodyMat);
-  head.position.set(0, 1.12, 0.06);
-  head.castShadow = true;
-  g.add(head);
-
-  // 볼터치
-  [-1, 1].forEach((side) => {
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffb3c6 }));
-    cheek.position.set(side * 0.24, 1.06, 0.32);
-    g.add(cheek);
-  });
-  // 눈
-  [-1, 1].forEach((side) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), blackMat);
-    eye.position.set(side * 0.14, 1.16, 0.37);
-    g.add(eye);
-  });
-  // 코
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), darkMat);
-  nose.position.set(0, 1.08, 0.41);
-  g.add(nose);
-
-  // 귀 (타입별)
-  if (type === 'rabbit') {
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.42, 4, 8), bodyMat);
-      ear.position.set(side * 0.16, 1.68, -0.02);
-      ear.rotation.z = side * 0.12;
-      ear.castShadow = true;
-      g.add(ear);
-      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.3, 4, 8), accentMat);
-      inner.position.copy(ear.position).add(new THREE.Vector3(0, 0, 0.04));
-      inner.rotation.z = side * 0.12;
-      g.add(inner);
-    });
-  } else if (type === 'dog') {
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), darkMat);
-      ear.scale.set(0.55, 1.1, 0.4);
-      ear.position.set(side * 0.38, 1.12, 0.0);
-      ear.rotation.z = side * 0.5;
-      ear.castShadow = true;
-      g.add(ear);
-    });
-  } else if (type === 'cat') {
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.26, 4), bodyMat);
-      ear.position.set(side * 0.24, 1.46, 0.0);
-      ear.rotation.y = Math.PI / 4;
-      ear.castShadow = true;
-      g.add(ear);
-    });
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.5, 4, 8), bodyMat);
-    tail.position.set(0, 0.55, -0.55);
-    tail.rotation.x = 1.1;
-    g.add(tail);
-  } else if (type === 'fox') {
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 4), bodyMat);
-      ear.position.set(side * 0.25, 1.5, 0.0);
-      ear.rotation.y = Math.PI / 4;
-      ear.castShadow = true;
-      g.add(ear);
-      const inner = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), darkMat);
-      inner.position.set(side * 0.25, 1.46, 0.04);
-      inner.rotation.y = Math.PI / 4;
-      g.add(inner);
-    });
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 8), bodyMat);
-    tail.position.set(0, 0.6, -0.62);
-    tail.rotation.x = 1.75;
-    tail.castShadow = true;
-    g.add(tail);
-    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), accentMat);
-    tailTip.position.set(0, 0.95, -0.92);
-    g.add(tailTip);
-  }
-
-  // 팔 (포즈용)
-  const arms = {};
-  [-1, 1].forEach((side) => {
-    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.28, 4, 8), bodyMat);
-    arm.position.set(side * 0.46, 0.66, 0.05);
-    arm.rotation.z = side * 0.25;
-    arm.castShadow = true;
-    const pivot = new THREE.Group();
-    pivot.position.copy(arm.position);
-    arm.position.set(0, -0.14, 0);
-    pivot.add(arm);
-    g.add(pivot);
-    arms[side === -1 ? 'leftArm' : 'rightArm'] = pivot;
-  });
-
-  // 다리
-  [-1, 1].forEach((side) => {
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.18, 4, 8), darkMat);
-    leg.position.set(side * 0.2, 0.12, 0);
-    leg.castShadow = true;
-    g.add(leg);
-  });
+  const tex = getCharTexture(type);
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sprite = new THREE.Sprite(mat);
+  sprite.center.set(0.5, 0);
+  sprite.scale.set(width, height, 1);
+  sprite.position.y = 0;
+  sprite.userData.baseScale = { w: width, h: height };
+  g.add(sprite);
 
   // 그림자(바닥 블롭)
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.42, 16),
+    new THREE.CircleGeometry(0.4 * scale, 16),
     new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18 })
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
   g.add(shadow);
 
-  g.scale.setScalar(scale);
-  return { group: g, parts: { head, leftArm: arms.leftArm, rightArm: arms.rightArm } };
+  return { group: g, parts: { sprite } };
 }
 
 /* ---------------- 장식 소품 ---------------- */
@@ -818,6 +729,61 @@ function buildShowroomZone() {
 }
 const floatingItems = [];
 
+/* ---------------- 마을을 돌아다니는 디어리 캐릭터들 ---------------- */
+const wanderers = [];
+function spawnWanderer(type, x, z) {
+  const built = buildCharacter(type, 0.95);
+  built.group.position.set(x, 0, z);
+  scene.add(built.group);
+  wanderers.push({
+    group: built.group,
+    sprite: built.parts.sprite,
+    pos: { x, z },
+    target: { x, z },
+    speed: 0.7 + Math.random() * 0.5,
+    pauseUntil: 0,
+    phase: Math.random() * 10,
+  });
+}
+function pickWanderTarget() {
+  const ang = Math.random() * Math.PI * 2;
+  const r = 4 + Math.random() * 17;
+  return { x: Math.cos(ang) * r, z: Math.sin(ang) * r };
+}
+function spawnVillageWanderers(excludeType) {
+  const types = ANIMALS.filter((a) => a !== excludeType);
+  const count = 5;
+  for (let i = 0; i < count; i++) {
+    const type = types[i % types.length];
+    const start = pickWanderTarget();
+    spawnWanderer(type, start.x, start.z);
+  }
+}
+function updateWanderers(dt, t) {
+  wanderers.forEach((w) => {
+    const dx = w.target.x - w.pos.x;
+    const dz = w.target.z - w.pos.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 0.3) {
+      if (!w.pauseUntil) w.pauseUntil = t + 1 + Math.random() * 2.5;
+      if (t >= w.pauseUntil) {
+        w.target = pickWanderTarget();
+        w.pauseUntil = 0;
+      }
+    } else {
+      const step = Math.min(w.speed * dt, dist);
+      w.pos.x += (dx / dist) * step;
+      w.pos.z += (dz / dist) * step;
+      if (w.sprite && Math.abs(dx) > 0.01) {
+        const base = w.sprite.userData.baseScale;
+        w.sprite.scale.x = dx < 0 ? -Math.abs(base.w) : Math.abs(base.w);
+      }
+    }
+    const bob = Math.abs(Math.sin(t * 5 + w.phase)) * 0.05;
+    w.group.position.set(w.pos.x, bob, w.pos.z);
+  });
+}
+
 function openProductDialogue(p) {
   openDialogue({
     emoji: '🛍️', name: p.name,
@@ -1090,24 +1056,29 @@ const snapBtn = document.getElementById('snapBtn');
 let currentPose = null;
 function setPose(pose) {
   currentPose = pose;
-  if (!playerParts.leftArm || !playerParts.rightArm) return;
-  playerParts.leftArm.rotation.z = 0;
-  playerParts.rightArm.rotation.z = 0;
-  if (pose === 'wave') {
-    playerParts.rightArm.rotation.z = -2.3;
-  } else if (pose === 'heart') {
-    playerParts.leftArm.rotation.z = -1.3;
-    playerParts.rightArm.rotation.z = 1.3;
-  } else if (pose === 'jump') {
-    playerParts.leftArm.rotation.z = -2.0;
-    playerParts.rightArm.rotation.z = 2.0;
-    if (state.grounded) { state.velY = JUMP_FORCE * 0.85; state.grounded = false; }
+  const sprite = playerParts.sprite;
+  if (sprite) {
+    const base = sprite.userData.baseScale;
+    if (pose === 'wave') {
+      sprite.scale.set(base.w * 1.12, base.h * 1.12, 1);
+      sprite.material.rotation = 0.14;
+    } else if (pose === 'heart') {
+      sprite.scale.set(base.w * 1.12, base.h * 1.12, 1);
+      sprite.material.rotation = -0.1;
+    } else if (pose === 'jump') {
+      sprite.scale.set(base.w * 1.08, base.h * 1.08, 1);
+    }
   }
+  if (pose === 'jump' && state.grounded) { state.velY = JUMP_FORCE * 0.85; state.grounded = false; }
 }
 function resetPose() {
   currentPose = null;
-  if (playerParts.leftArm) playerParts.leftArm.rotation.z = 0;
-  if (playerParts.rightArm) playerParts.rightArm.rotation.z = 0;
+  const sprite = playerParts.sprite;
+  if (sprite) {
+    const base = sprite.userData.baseScale;
+    sprite.scale.set(base.w, base.h, 1);
+    sprite.material.rotation = 0;
+  }
 }
 document.querySelectorAll('.pose-btn[data-pose]').forEach((btn) => {
   btn.addEventListener('click', () => setPose(btn.dataset.pose));
@@ -1400,6 +1371,9 @@ function buildWorld(playerType) {
   buildPhotoZone();
   buildMissionZone(pool[1] || pool[0] || 'cat');
 
+  // 마을을 자유롭게 돌아다니는 디어리 친구들
+  spawnVillageWanderers(playerType);
+
   // 플레이어
   const built = buildCharacter(playerType, 1);
   player = built.group;
@@ -1489,6 +1463,7 @@ function animate() {
     if (it.userData.__spin) it.rotation.y += dt * 0.8;
   });
 
+  updateWanderers(dt, t);
   checkProximity();
   renderer.render(scene, camera);
 }
