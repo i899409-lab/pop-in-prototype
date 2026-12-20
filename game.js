@@ -1106,6 +1106,21 @@ function closeDialogue() {
 }
 dlgClose.onclick = closeDialogue;
 
+/* ---------------- 기획 설명 (마을 설명서) ---------------- */
+const planGuideEl = document.getElementById('planGuide');
+const planGuideBtn = document.getElementById('planGuideBtn');
+function openPlanGuide() {
+  state.controlsEnabled = false;
+  planGuideEl.classList.remove('hidden');
+}
+function closePlanGuide() {
+  planGuideEl.classList.add('hidden');
+  state.controlsEnabled = true;
+}
+document.getElementById('planGuideClose').addEventListener('click', closePlanGuide);
+document.getElementById('planGuideStart').addEventListener('click', closePlanGuide);
+planGuideBtn.addEventListener('click', openPlanGuide);
+
 /* ---------------- 디어리 굿즈 제작 체험 ---------------- */
 const CRAFT_RECIPES = {
   fluff: { emoji: '🐾', name: '말랑이 키링 인형' },
@@ -1665,6 +1680,7 @@ startBtn.addEventListener('click', () => {
   buildWorld(state.charType);
   state.phase = 'playing';
   clock.start();
+  setTimeout(openPlanGuide, 500);
 });
 
 function beginLoadToSelect() {

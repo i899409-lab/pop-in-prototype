@@ -81,12 +81,62 @@
 <!-- 게임 캔버스 -->
 <canvas id="c"></canvas>
 
+<!-- 기획 설명 (기획서 내용이 이 프로토타입에 어떻게 반영됐는지 보여주는 마을 설명서) -->
+<div id="planGuide" class="plan-guide hidden">
+  <div class="plan-guide-card">
+    <button class="plan-guide-close" id="planGuideClose">✕</button>
+    <p class="eyebrow">IMMERSIVE MEDIA PROPOSAL × PROTOTYPE</p>
+    <h2 class="plan-guide-title">📖 POP-IN 마을 설명서</h2>
+    <p class="plan-guide-intro">이 마을은 실감미디어 수업에서 기획한 메타버스 팝업스토어 'POP-IN'을 그대로 옮겨온 공간이에요. 기획서 내용이 마을 곳곳에 어떻게 담겨 있는지 소개할게요.</p>
+
+    <div class="plan-guide-section">
+      <h3>1. 왜 POP-IN을 기획했을까요?</h3>
+      <p>창업 초기의 신생 브랜드는 팝업을 열 비용이 없어서 전국의 팬들에게 브랜드 세계관을 직접 보여줄 기회를 갖기 어려워요. 성수동 팝업은 하루 대관료만 수백만 원에서 천만 원대이고, 팝업이 성수를 벗어나도 결국 서울 안에서만 열리거든요. POP-IN은 비용과 지역, 기간의 제약 없이 팬을 초대해 머물게 할 브랜드 경험 공간이 필요하다는 문제의식에서 출발했어요.</p>
+    </div>
+
+    <div class="plan-guide-section">
+      <h3>2. 무엇이 다를까요?</h3>
+      <ul>
+        <li>인스타 팔로워를 링크 하나로 초대해요.</li>
+        <li>코드를 몰라도 템플릿으로 팝업을 열 수 있어요.</li>
+        <li>앱 설치 없이 링크만 누르면 이 공간에 바로 입장해요.</li>
+        <li>미션을 완료하면 쿠폰으로 실제 구매까지 이어져요.</li>
+        <li>팝업이 끝나도 사라지지 않는 상설 아카이브로 남아요.</li>
+      </ul>
+    </div>
+
+    <div class="plan-guide-section">
+      <h3>3. 마을은 이렇게 구성했어요</h3>
+      <p>기획서에서 정한 4존을 그대로 옮겼어요.</p>
+      <ul>
+        <li><b>웰컴존</b>: 브랜드의 첫인상을 보여주는 입구예요.</li>
+        <li><b>쇼룸존</b>: 브랜드 굿즈를 둘러보는 공간이에요.</li>
+        <li><b>포토존</b>: 포즈를 취하고 기념 촬영을 해요.</li>
+        <li><b>미션굿즈존</b>: 미션을 완료하면 쿠폰을 받아요.</li>
+      </ul>
+    </div>
+
+    <div class="plan-guide-section">
+      <h3>4. 팬은 이렇게 즐겨요</h3>
+      <p>기획한 이용 흐름인 링크 클릭, 아바타 입장, 공간 탐색, 미션 완료, 구매와 재방문을 그대로 체험할 수 있게 만들었어요. 입장 전에는 노코드 템플릿 3단계인 템플릿 선택, 브랜드 요소 입력, 링크 발행도 먼저 체험해볼 수 있어요.</p>
+    </div>
+
+    <div class="plan-guide-section">
+      <h3>5. 누구를 위해 만들었을까요?</h3>
+      <p>창업 2년차 캐릭터·굿즈 브랜드 대표 '김하루'님처럼 팝업을 열고 싶은 신생 브랜드와, 지방에 살아서 팝업에 직접 가기 어려운 대학생 팬 '박서윤'님 같은 분들을 떠올리며 기획했어요.</p>
+    </div>
+
+    <button class="btn-primary plan-guide-start" id="planGuideStart">마을 둘러보러 가기</button>
+  </div>
+</div>
+
 <!-- HUD -->
 <div id="hud" class="hidden">
   <div class="hud-top">
     <span class="wordmark">DEARI</span>
     <span class="hud-sub">디어리 마을 · POP-IN</span>
   </div>
+  <button id="planGuideBtn" class="plan-guide-btn" title="기획 설명 다시 보기">📖</button>
   <div id="promptBubble" class="prompt-bubble hidden">E 키 (또는 👆) 로 상호작용</div>
   <button id="interactBtn" class="interact-btn hidden">👆</button>
 

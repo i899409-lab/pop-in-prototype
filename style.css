@@ -205,6 +205,37 @@ html,body{height:100%; margin:0; overflow:hidden; background:#0E1116;}
   background:#fff; border:none; color:var(--text-2); font-size:13px;
 }
 
+/* ---- 기획 설명 (마을 설명서) ---- */
+.plan-guide{
+  position:fixed; inset:0; z-index:50; display:flex; align-items:flex-end; justify-content:center;
+  background:rgba(91,70,54,0.4);
+}
+.plan-guide.hidden{display:none;}
+.plan-guide-card{
+  width:100%; max-width:480px; max-height:86vh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  background:var(--panel); border:3px solid #fff; border-radius:24px 24px 0 0;
+  padding:26px 22px 24px; position:relative; box-shadow:0 -8px 30px rgba(91,70,54,0.22);
+}
+.plan-guide-close{
+  position:absolute; top:14px; right:14px; width:30px; height:30px; border-radius:50%;
+  background:#fff; border:none; color:var(--text-2); font-size:14px;
+}
+.plan-guide-title{font-family:'Jua',sans-serif; font-size:19px; color:#FF8FB8; margin:4px 0 10px;}
+.plan-guide-intro{font-size:13px; color:var(--text-2); line-height:1.6; margin:0 0 18px;}
+.plan-guide-section{margin-bottom:16px;}
+.plan-guide-section h3{font-family:'Jua',sans-serif; font-size:14px; color:var(--text-1); margin:0 0 8px;}
+.plan-guide-section p{font-size:13px; color:var(--text-2); line-height:1.65; margin:0;}
+.plan-guide-section ul{margin:0; padding-left:18px; font-size:13px; color:var(--text-2); line-height:1.7;}
+.plan-guide-section li{margin-bottom:3px;}
+.plan-guide-section b{color:var(--text-1);}
+.plan-guide-start{margin-top:6px;}
+
+.plan-guide-btn{
+  position:absolute; top:14px; right:14px; width:40px; height:40px; border-radius:50%;
+  background:rgba(255,255,255,0.9); border:none; font-size:17px; box-shadow:0 3px 0 rgba(91,70,54,0.12);
+  pointer-events:auto;
+}
+
 .toast{
   position:fixed; left:50%; bottom:200px; transform:translateX(-50%) translateY(14px);
   max-width:340px; width:86%; z-index:35;
