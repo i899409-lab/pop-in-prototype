@@ -1,27 +1,41 @@
-POP-IN 프로토타입 — Netlify 배포 안내
-=====================================
+POP-IN 3D — 하루핑 마을 (Three.js 기반 3D 메타버스 프로토타입)
+================================================================
 
-이 폴더에는 index.html, style.css, script.js 세 파일만 있으면 됩니다.
-러버블이나 다른 빌드 도구 없이 바로 웹에 올릴 수 있는 순수 HTML/CSS/JS입니다.
+[구성 파일]
+index.html   — 캐릭터 선택 화면 + 게임 화면 + UI
+style.css    — 전체 디자인
+game.js      — Three.js 기반 3D 게임 로직 (ES 모듈)
+vendor/three.module.js — Three.js 라이브러리 본체 (CDN 없이 내장, 네트워크 의존성 없음)
 
-[방법 1] Netlify Drop — 가장 빠름, 계정 없어도 가능
-1. 브라우저에서 app.netlify.com/drop 접속
-2. 이 폴더(압축 푼 상태, index.html이 최상위에 보이는 폴더)를 그대로 화면에 드래그
-3. 몇 초 뒤 바로 live 링크가 생성됨 (예: random-name.netlify.app)
-4. 나중에 이름을 바꾸고 싶으면 Netlify 계정 로그인 후 Site settings에서 사이트 이름 변경 가능
+[기능 요약]
+- 순수 Three.js로 제작한 실제 플레이 가능한 3D 월드 (React Three Fiber 대신 선택:
+  빌드 과정 없이 파일을 그대로 Netlify에 올리는 지금까지의 방식과 호환되도록 하기 위함)
+- WASD / 방향키 이동, 스페이스바 점프, 3인칭 추적 카메라(지붕·벽에 파묻히지 않도록
+  레이캐스트로 카메라 거리 자동 보정)
+- 벽/기둥/가구에 대한 실제 충돌 처리 (통과 불가)
+- 화면 전환 없이 하나로 이어진 월드에서 4개 공간(웰컴존·쇼룸존·포토존·미션굿즈존)을
+  자유롭게 이동
+- 동물 캐릭터 4종(토끼·강아지·고양이·여우) 중 선택, NPC는 다른 2종으로 자동 배정
+- 실제 작동하는 상호작용: NPC 대화, 상품 클릭 확인, 퀴즈 미션(쿠폰 발급), 포즈 선택 +
+  사진 촬영(PNG 다운로드)
+- 모바일 가상 조이스틱 + 점프 버튼 지원 (터치/마우스 모두 동작)
 
-[방법 2] GitHub 연동 — 기존에 쓰던 러버블+GitHub 방식과 동일한 흐름
-1. GitHub에 새 레포 생성 (예: pop-in-prototype)
-2. 이 폴더의 파일들을 그대로 레포에 업로드 (커밋)
-3. Netlify 로그인 → "Add new site" → "Import an existing project" → GitHub 레포 선택
-4. Build command는 비워두고, Publish directory는 "/" (루트)로 설정 → Deploy
-5. 이후 GitHub에 새로 커밋할 때마다 Netlify가 자동으로 재배포함
+[배포 방법 — 둘 중 하나]
 
-확인된 동작
-- 랜딩 화면 → 아바타 입장 애니메이션 → 4존 아이소메트릭 맵
-- 웰컴존 / 쇼룸존(제품 클릭 시 상세) / 포토존(인증샷 PNG 다운로드) / 미션굿즈존(퀴즈 → 쿠폰 코드 발급)
-- 미션 완료 시 "상설 아카이브" 안내 토스트 표시
-- 모바일 터치, 데스크톱 클릭 모두 지원 (반응형)
+방법 A. Netlify Drop (가장 간단, 계정 없이도 가능)
+ 1. app.netlify.com/drop 접속
+ 2. 이 폴더(pop-in-3d 전체, 하위 vendor 폴더 포함)를 통째로 드래그 앤 드롭
+ 3. 끝! 바로 URL이 생성됩니다.
 
-수정하고 싶은 부분이 있으면 script.js 상단의 products, quiz 배열과
-index.html 안의 텍스트만 바꾸면 됩니다.
+방법 B. GitHub 저장소로 배포 (이미 만들어둔 저장소가 있다면 계속 이 방식 사용 추천)
+ 1. 이 폴더의 파일 전체(index.html, style.css, game.js, vendor/ 폴더)를 기존
+    GitHub 저장소에 커밋 & 푸시
+ 2. Netlify에서 "Import from Git"으로 그 저장소를 연결 (이미 연결되어 있다면
+    자동으로 새 버전이 재배포됨)
+ 3. Build command는 비워두고, Publish directory는 "/"(루트)로 설정
+
+[주의사항]
+- vendor/three.module.js 파일은 반드시 함께 올라가야 합니다 (빠지면 3D 화면이
+  뜨지 않습니다).
+- 폰트는 Google Fonts(Jua, Gowun Dodum)를 온라인에서 불러오므로, 실제 배포된
+  사이트는 인터넷이 연결된 보통의 브라우저에서 보면 정상적으로 예쁜 폰트로 보입니다.

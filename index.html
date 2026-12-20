@@ -2,106 +2,75 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>POP-IN — 메타버스 팝업스토어 프로토타입</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>POP-IN — 3D 메타버스 팝업스토어</title>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<!-- ===== 랜딩 화면 ===== -->
-<section id="landing" class="screen active">
-  <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
-  <div class="landing-inner">
-    <p class="eyebrow">IMMERSIVE MEDIA PROPOSAL PROTOTYPE</p>
-    <h1 class="logo">POP-IN</h1>
-    <p class="tagline">신생 브랜드를 위한 포근한 메타버스 팝업스토어</p>
-    <div class="demo-badge">🐰 DEMO BRAND · 하루핑 HARUPING</div>
-    <button id="enterBtn" class="btn-primary">🔗 팝업 링크 열기</button>
-    <p class="hint">실제 서비스에서는 인스타그램 게시물의 링크를 누르면 이 화면으로 들어옵니다.</p>
-  </div>
-</section>
-
-<!-- ===== 입장 애니메이션 ===== -->
-<section id="loading" class="screen">
-  <div class="loading-inner">
-    <div class="avatar-spawn">
-      <div class="char-ear l"></div><div class="char-ear r"></div>
-      <div class="char-body"><div class="char-eye l"></div><div class="char-eye r"></div><div class="char-cheek l"></div><div class="char-cheek r"></div></div>
-    </div>
-    <p>마을로 들어가는 중...</p>
-  </div>
-</section>
-
-<!-- ===== 메인 월드 화면 ===== -->
-<section id="map" class="screen">
-  <header class="map-header">
-    <div class="map-title"><span class="wordmark">POP-IN</span><span class="map-sub">하루핑 마을</span></div>
-    <button id="archiveInfoBtn" class="archive-pill">🌿 상설 아카이브</button>
-  </header>
-
-  <div class="world-wrap" id="worldWrap">
-    <div class="world" id="world">
-      <div class="bush b1"></div><div class="bush b2"></div><div class="bush b3"></div><div class="bush b4"></div>
-      <div class="flower f1"></div><div class="flower f2"></div><div class="flower f3"></div><div class="flower f4"></div>
-
-      <div class="building" data-zone="welcome" style="--bx:400px; --by:170px;">
-        <div class="roof roof-yellow"></div>
-        <div class="house house-yellow"><div class="door"></div></div>
-        <div class="b-label">🏠 웰컴존</div>
-      </div>
-      <div class="building" data-zone="showroom" style="--bx:185px; --by:420px;">
-        <div class="roof roof-pink"></div>
-        <div class="house house-pink"><div class="door"></div></div>
-        <div class="b-label">🛍️ 쇼룸존</div>
-      </div>
-      <div class="building" data-zone="photo" style="--bx:615px; --by:420px;">
-        <div class="roof roof-blue"></div>
-        <div class="house house-blue"><div class="door"></div></div>
-        <div class="b-label">📸 포토존</div>
-      </div>
-      <div class="building" data-zone="mission" style="--bx:400px; --by:660px;">
-        <div class="roof roof-green"></div>
-        <div class="house house-green"><div class="door"></div></div>
-        <div class="b-label">🎟️ 미션굿즈존</div>
-      </div>
-
-      <div id="avatar" class="avatar">
-        <div class="char-ear l"></div><div class="char-ear r"></div>
-        <div class="char-body"><div class="char-eye l"></div><div class="char-eye r"></div><div class="char-cheek l"></div><div class="char-cheek r"></div></div>
-        <div class="char-shadow"></div>
-      </div>
-    </div>
-  </div>
-
-  <p class="move-hint" id="moveHint">화살표 키(또는 아래 조이스틱)로 하루핑을 움직여서 건물 안으로 들어가 보세요 🐾</p>
-
-  <div class="joystick-wrap">
-    <div class="joystick-base" id="joyBase"><div class="joystick-knob" id="joyKnob"></div></div>
-    <nav class="zone-nav">
-      <button class="nav-btn" data-zone="welcome">🏠<span>웰컴</span></button>
-      <button class="nav-btn" data-zone="showroom">🛍️<span>쇼룸</span></button>
-      <button class="nav-btn" data-zone="photo">📸<span>포토</span></button>
-      <button class="nav-btn" data-zone="mission">🎟️<span>미션</span></button>
-    </nav>
-  </div>
-</section>
-
-<!-- ===== 존 콘텐츠 패널 ===== -->
-<div id="panelOverlay" class="panel-overlay">
-  <div id="panel" class="panel">
-    <button id="panelClose" class="panel-close">✕</button>
-    <div id="panelBody" class="panel-body"></div>
-  </div>
+<!-- 로딩 -->
+<div id="loading" class="overlay-screen active">
+  <div class="load-bunny">🐰</div>
+  <p>하루핑 마을 만드는 중...</p>
 </div>
 
-<!-- ===== 상설 아카이브 안내 토스트 ===== -->
+<!-- 캐릭터 선택 -->
+<div id="charSelect" class="overlay-screen">
+  <p class="eyebrow">IMMERSIVE MEDIA PROPOSAL PROTOTYPE</p>
+  <h1 class="logo">POP-IN</h1>
+  <p class="tagline">하루핑 마을에서 사용할 캐릭터를 골라주세요</p>
+  <div class="char-grid">
+    <button class="char-card" data-type="rabbit"><span class="char-emoji">🐰</span>토끼</button>
+    <button class="char-card" data-type="dog"><span class="char-emoji">🐶</span>강아지</button>
+    <button class="char-card" data-type="cat"><span class="char-emoji">🐱</span>고양이</button>
+    <button class="char-card" data-type="fox"><span class="char-emoji">🦊</span>여우</button>
+  </div>
+  <button id="startBtn" class="btn-primary" disabled>🔗 마을로 입장하기</button>
+</div>
+
+<!-- 게임 캔버스 -->
+<canvas id="c"></canvas>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <span class="wordmark">POP-IN</span>
+    <span class="hud-sub">하루핑 마을</span>
+  </div>
+  <div id="promptBubble" class="prompt-bubble hidden">E 키 (또는 👆) 로 상호작용</div>
+  <button id="interactBtn" class="interact-btn hidden">👆</button>
+
+  <div id="poseBar" class="pose-bar hidden">
+    <button class="pose-btn" data-pose="wave">👋 손흔들기</button>
+    <button class="pose-btn" data-pose="heart">💗 하트</button>
+    <button class="pose-btn" data-pose="jump">⭐ 점프포즈</button>
+    <button class="pose-btn snap" id="snapBtn">📸 촬영하기</button>
+  </div>
+
+  <div class="controls-wrap">
+    <div class="joystick-base" id="joyBase"><div class="joystick-knob" id="joyKnob"></div></div>
+    <button id="jumpBtn" class="jump-btn">⬆<span>점프</span></button>
+  </div>
+  <p class="move-hint" id="moveHint">WASD / 화살표: 이동 · 스페이스: 점프 · 조이스틱+점프 버튼: 모바일</p>
+</div>
+
+<!-- 대화 / 상호작용 박스 -->
+<div id="dialogue" class="dialogue hidden">
+  <div class="dlg-portrait" id="dlgPortrait">🐰</div>
+  <div class="dlg-main">
+    <div class="dlg-name" id="dlgName">하루핑</div>
+    <div class="dlg-text" id="dlgText"></div>
+    <div class="dlg-opts" id="dlgOpts"></div>
+  </div>
+  <button class="dlg-close" id="dlgClose">✕</button>
+</div>
+
+<!-- 토스트 -->
 <div id="archiveToast" class="toast">
   🍃 팝업이 끝나도 이 마을은 <b>상설 아카이브</b>로 남아요. 언제든 다시 놀러 오세요!
 </div>
 
-<script src="script.js"></script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
