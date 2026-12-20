@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>POP-IN — 메타버스 팝업스토어 프로토타입</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ===== 랜딩 화면 ===== -->
+<section id="landing" class="screen active">
+  <div class="landing-inner">
+    <p class="eyebrow">IMMERSIVE MEDIA PROPOSAL PROTOTYPE</p>
+    <h1 class="logo">POP-IN</h1>
+    <p class="tagline">신생 브랜드를 위한 메타버스 팝업스토어</p>
+    <div class="demo-badge">DEMO BRAND · 하루핑 HARUPING</div>
+    <button id="enterBtn" class="btn-primary">🔗 팝업 링크 열기</button>
+    <p class="hint">실제 서비스에서는 인스타그램 게시물의 링크를 누르면 이 화면으로 들어옵니다.</p>
+  </div>
+</section>
+
+<!-- ===== 입장 애니메이션 ===== -->
+<section id="loading" class="screen">
+  <div class="loading-inner">
+    <div class="avatar-spawn"></div>
+    <p>아바타로 입장하는 중...</p>
+  </div>
+</section>
+
+<!-- ===== 메인 맵 화면 ===== -->
+<section id="map" class="screen">
+  <header class="map-header">
+    <div class="map-title"><span class="chrome-text">POP-IN</span><span class="map-sub">하루핑 HARUPING</span></div>
+    <button id="archiveInfoBtn" class="archive-pill" title="상설 아카이브 안내">상설 아카이브 ⓘ</button>
+  </header>
+
+  <div class="iso-stage">
+    <div class="iso-map" id="isoMap">
+      <!-- 연결선 -->
+      <svg class="paths" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <line x1="50" y1="50" x2="50" y2="18" />
+        <line x1="50" y1="50" x2="18" y2="50" />
+        <line x1="50" y1="50" x2="82" y2="50" />
+        <line x1="50" y1="50" x2="50" y2="82" />
+      </svg>
+
+      <div class="zone-tile" data-zone="welcome" style="--x:50%; --y:18%;">
+        <div class="tile-face"><span class="tile-icon">🏠</span><span class="tile-label">웰컴존</span></div>
+      </div>
+      <div class="zone-tile" data-zone="showroom" style="--x:18%; --y:50%;">
+        <div class="tile-face"><span class="tile-icon">🛍️</span><span class="tile-label">쇼룸존</span></div>
+      </div>
+      <div class="zone-tile" data-zone="photo" style="--x:82%; --y:50%;">
+        <div class="tile-face"><span class="tile-icon">📸</span><span class="tile-label">포토존</span></div>
+      </div>
+      <div class="zone-tile" data-zone="mission" style="--x:50%; --y:82%;">
+        <div class="tile-face"><span class="tile-icon">🎟️</span><span class="tile-label">미션굿즈존</span></div>
+      </div>
+      <div class="hub-tile" style="--x:50%; --y:50%;"></div>
+
+      <div id="avatar" class="avatar" style="--x:50%; --y:50%;">
+        <div class="avatar-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="zone-nav">
+    <button class="nav-btn" data-zone="welcome">🏠<span>웰컴존</span></button>
+    <button class="nav-btn" data-zone="showroom">🛍️<span>쇼룸존</span></button>
+    <button class="nav-btn" data-zone="photo">📸<span>포토존</span></button>
+    <button class="nav-btn" data-zone="mission">🎟️<span>미션굿즈존</span></button>
+  </nav>
+</section>
+
+<!-- ===== 존 콘텐츠 패널 ===== -->
+<div id="panelOverlay" class="panel-overlay">
+  <div id="panel" class="panel">
+    <button id="panelClose" class="panel-close">✕</button>
+    <div id="panelBody" class="panel-body"></div>
+  </div>
+</div>
+
+<!-- ===== 상설 아카이브 안내 토스트 ===== -->
+<div id="archiveToast" class="toast">
+  팝업이 끝나도 이 공간은 <b>상설 아카이브</b>로 남아요. 언제든 다시 방문해서 둘러볼 수 있어요.
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
