@@ -16,7 +16,7 @@ const WORLD_R = 56;
 // 느껴지도록 하기 위함. 더 이상 "캐릭터 뒤"를 쫓아다니며 회전하지 않는다.)
 const CAM_OFFSET = new THREE.Vector3(0, 9.4, 11.6);
 // 건물(전시존 발판) 안에 들어갔을 때 자동으로 바뀌는, 더 가깝고 낮은 실내용 카메라 각도.
-const CAM_OFFSET_INDOOR = new THREE.Vector3(0, 7.4, 9.1);
+const CAM_OFFSET_INDOOR = new THREE.Vector3(0, 2.6, 6.2);
 const CAM_LOOK_HEIGHT = 1.1;
 
 // DEARI(디어리) 캐릭터 매핑 — 이름·외형색은 이지민의 확정된 DEARI 브랜드 설정을 따름
