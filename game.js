@@ -534,6 +534,118 @@ function buildFencePost(x, z, rotY, len = 1.2) {
   g.position.set(x, 0, z);
   scene.add(g);
 }
+function buildStreetPhotoSpot(x, z, c1, c2, label) {
+  // 4개 전시존 말고도 오솔길 중간중간에 그냥 들러서 찍을 수 있는 작은 포토 스팟
+  const g = new THREE.Group();
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.12, 10, 20, Math.PI), toonMat(c1));
+  arch.position.set(0, 1.2, 0);
+  arch.castShadow = true;
+  g.add(arch);
+  [-1.05, 1.05].forEach((dx) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.2, 8), toonMat(c2));
+    pole.position.set(dx, 0.6, 0);
+    pole.castShadow = true;
+    g.add(pole);
+  });
+  const heart = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), toonMat(0xff9ec4));
+  heart.position.set(0, 1.2, 0.08);
+  g.add(heart);
+  const mark = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.42, 20), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
+  mark.rotation.x = -Math.PI / 2;
+  mark.position.set(0, 0.03, 0.6);
+  g.add(mark);
+  g.position.set(x, 0, z);
+  scene.add(g);
+  buildFlowerBed(x - 1.5, z + 0.8, [c1, 0xffffff]);
+  buildFlowerBed(x + 1.5, z + 0.8, [c1, 0xffffff]);
+  addInteractable({ key: `streetphoto-${x}-${z}`, x, z: z + 0.7, r: 2.3, emoji: '📷', name: label || '포토 스팟', isPhoto: true });
+}
+function buildFountain(x, z) {
+  // 마을 광장 느낌을 더하는 분수대 — 동숲 스타일 랜드마크
+  const g = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 0.4, 20), toonMat(0xe9e2d0));
+  base.position.y = 0.2; base.castShadow = true; base.receiveShadow = true; g.add(base);
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 0.12, 20), new THREE.MeshToonMaterial({ color: 0x9adfe8, gradientMap: toonGrad, transparent: true, opacity: 0.88 }));
+  water.position.y = 0.46; g.add(water);
+  const mid = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.9, 12), toonMat(0xe9e2d0));
+  mid.position.y = 0.85; mid.castShadow = true; g.add(mid);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.18, 16), toonMat(0xffffff));
+  bowl.position.y = 1.3; bowl.castShadow = true; g.add(bowl);
+  const spout = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.4, 10), toonMat(0xffd66b));
+  spout.position.y = 1.58; g.add(spout);
+  for (let i = 0; i < 5; i++) {
+    const ang = (i / 5) * Math.PI * 2;
+    const pad = new THREE.Mesh(new THREE.CircleGeometry(0.22, 10), toonMat(0x8fd98a));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(Math.cos(ang) * 1.0, 0.53, Math.sin(ang) * 1.0);
+    pad.userData.__floating = true; pad.userData.baseY = 0.53; pad.userData.phase = i * 1.3;
+    g.add(pad); floatingItems.push(pad);
+  }
+  g.position.set(x, 0, z);
+  scene.add(g);
+  addCircleCollider(x, z, 1.7);
+  buildFlowerBed(x - 2.2, z - 1.1, [0x7fd1e8, 0xffffff]);
+  buildFlowerBed(x + 2.2, z + 1.1, [0x7fd1e8, 0xffffff]);
+}
+function buildMarketStall(x, z, c1, c2) {
+  // 작은 노점 — 길거리에 생활감을 더하는 소품 (상호작용 없음)
+  const g = new THREE.Group();
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 0.75), toonMat(0xf7e5c9, woodTex));
+  counter.position.y = 0.36; counter.castShadow = true; g.add(counter);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 0.78), toonMat(0xffffff));
+  board.position.y = 0.73; g.add(board);
+  [[-0.55, 0xffd0dc], [0, 0xfff1c9], [0.55, 0xcfe9ff]].forEach(([dx, c]) => {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 10), toonMat(c));
+    jar.position.set(dx, 0.9, 0);
+    jar.castShadow = true;
+    g.add(jar);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+  addRectCollider(x, z, 1.0, 0.45);
+  buildAwning(x, z - 0.1, c1, c2);
+  buildCrateStack(x + 1.4, z + 0.6);
+}
+function buildPlayground(x, z) {
+  // 그네 — 마을이 살아있는 느낌을 주는 놀이기구 소품
+  const g = new THREE.Group();
+  const frameMat = toonMat(0xead9b6, woodTex);
+  [-0.9, 0.9].forEach((dx) => {
+    const leg1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), frameMat);
+    leg1.position.set(dx, 0.8, -0.5); leg1.rotation.x = 0.22; leg1.castShadow = true; g.add(leg1);
+    const leg2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 8), frameMat);
+    leg2.position.set(dx, 0.8, 0.5); leg2.rotation.x = -0.22; leg2.castShadow = true; g.add(leg2);
+  });
+  const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.9, 8), frameMat);
+  bar.rotation.z = Math.PI / 2; bar.position.y = 1.55; g.add(bar);
+  [-0.5, 0.5].forEach((dx, i) => {
+    const rope1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.95, 6), toonMat(0xd9b98a));
+    rope1.position.set(dx - 0.12, 1.1, 0); g.add(rope1);
+    const rope2 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.95, 6), toonMat(0xd9b98a));
+    rope2.position.set(dx + 0.12, 1.1, 0); g.add(rope2);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.22), toonMat([0xffb3c6, 0x9fd0ea][i]));
+    seat.position.set(dx, 0.62, 0); seat.castShadow = true; g.add(seat);
+  });
+  g.position.set(x, 0, z);
+  scene.add(g);
+  addRectCollider(x, z, 1.1, 0.7);
+}
+function buildMailbox(x, z) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.75, 8), toonMat(0xead9b6, woodTex));
+  pole.position.y = 0.38; g.add(pole);
+  const box = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.32, 4, 10), toonMat(0xff9ec4));
+  box.rotation.z = Math.PI / 2;
+  box.position.set(0, 0.8, 0);
+  box.castShadow = true;
+  g.add(box);
+  const flag = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.18, 8), toonMat(0xffd66b));
+  flag.position.set(0.22, 0.95, 0);
+  flag.rotation.z = -Math.PI / 2;
+  g.add(flag);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
 
 function buildPavilionShell(x, z, roofColor, roofType) {
   const g = new THREE.Group();
@@ -1364,6 +1476,15 @@ function buildWorld(playerType) {
     });
   });
 
+  // 동숲 느낌으로 길거리 곳곳에 들를거리 추가
+  buildFountain(-11, 11);
+  buildMailbox(12, 6);
+  buildMarketStall(11, -11, 0xffb3c6, 0xfff1c9);
+  buildPlayground(6, -12);
+  buildStreetPhotoSpot(3.0, -9, 0xffb3c6, 0xffffff, '오솔길 포토 스팟');
+  buildStreetPhotoSpot(3.0, 9, 0xa3b97c, 0xffffff, '숲길 포토 스팟');
+  buildStreetPhotoSpot(-8.5, 12.5, 0x7fd1e8, 0xffffff, '분수대 포토 스팟');
+
   // 4개 공간
   const pool = ANIMALS.filter((a) => a !== playerType);
   buildWelcomeZone(pool[0] || 'dog');
@@ -1444,7 +1565,9 @@ function animate() {
     camRay.near = 0.05;
     camRay.far = fullDist;
     const hits = camRay.intersectObjects(cameraOccluders, false);
-    if (hits.length) finalDist = Math.max(1.8, hits[0].distance - 0.35);
+    // 캐릭터가 2D 스프라이트라 카메라가 너무 가까워지면 화면이 캐릭터 얼굴로 꽉 차면서
+    // 마치 땅에 파묻힌 것처럼 보이므로, 벽/지붕에 막혀도 최소 거리를 넉넉하게 유지한다.
+    if (hits.length) finalDist = Math.max(5.6, hits[0].distance - 0.35);
   }
   const desired = lookTarget.clone().add(dir3.clone().multiplyScalar(finalDist));
   if (!state.cameraReady) {
