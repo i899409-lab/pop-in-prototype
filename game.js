@@ -1367,13 +1367,71 @@ startBtn.addEventListener('click', () => {
   clock.start();
 });
 
-window.addEventListener('DOMContentLoaded', () => {
+function beginLoadToSelect() {
+  loadingEl.classList.add('active');
   setTimeout(() => {
     loadingEl.classList.remove('active');
     selectEl.classList.add('active');
     state.phase = 'select';
   }, 650);
-});
+}
+
+/* ---------------- 노코드 팝업 템플릿 체험 위저드 ---------------- */
+(function setupBrandWizard() {
+  const wizardEl = document.getElementById('brandWizard');
+  const panels = [null, document.getElementById('wizPanel1'), document.getElementById('wizPanel2'), document.getElementById('wizPanel3')];
+  const dots = [null, document.getElementById('wizDot1'), document.getElementById('wizDot2'), document.getElementById('wizDot3')];
+  const nameInput = document.getElementById('wizBrandName');
+  const sloganInput = document.getElementById('wizSlogan');
+  let selectedTpl = null;
+
+  function goToStep(n) {
+    for (let i = 1; i <= 3; i++) {
+      panels[i].classList.toggle('active', i === n);
+      dots[i].classList.toggle('active', i <= n);
+    }
+  }
+
+  document.querySelectorAll('.wiz-template').forEach((card) => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.wiz-template').forEach((c) => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedTpl = card.dataset.tpl;
+      document.getElementById('wizNext1').disabled = false;
+    });
+  });
+
+  document.getElementById('wizNext1').addEventListener('click', () => goToStep(2));
+
+  document.getElementById('wizNext2').addEventListener('click', () => {
+    const name = (nameInput.value || '디어리').trim();
+    const slogan = (sloganInput.value || '사랑하는, 나에게.').trim();
+    const slug = name
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9가-힣-]/g, '') || 'deari';
+    document.getElementById('wizResultName').textContent = name;
+    document.getElementById('wizResultSlogan').textContent = slogan;
+    document.getElementById('wizResultLink').textContent = `pop-in.app/pop/${slug}`;
+    goToStep(3);
+  });
+
+  document.getElementById('wizCopyBtn').addEventListener('click', () => {
+    const link = document.getElementById('wizResultLink').textContent;
+    const btn = document.getElementById('wizCopyBtn');
+    const done = () => { btn.textContent = '✅ 복사 완료!'; setTimeout(() => { btn.textContent = '🔗 링크 복사하기'; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(`https://${link}`).then(done).catch(done);
+    } else {
+      done();
+    }
+  });
+
+  document.getElementById('wizEnterBtn').addEventListener('click', () => {
+    wizardEl.classList.remove('active');
+    beginLoadToSelect();
+  });
+})();
 
 animate();
 

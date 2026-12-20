@@ -9,8 +9,56 @@
 </head>
 <body>
 
+<!-- POP-IN 노코드 팝업 템플릿 체험 (차별점 데모: 템플릿 선택→브랜드 요소 입력→링크 발행) -->
+<div id="brandWizard" class="overlay-screen active wizard">
+  <p class="eyebrow">POP-IN · 노코드 팝업 템플릿 체험</p>
+  <h1 class="wiz-title">나만의 메타버스 팝업,<br>3단계면 끝이에요</h1>
+  <div class="wiz-steps">
+    <span class="wiz-step-dot active" id="wizDot1">1</span>
+    <span class="wiz-step-line"></span>
+    <span class="wiz-step-dot" id="wizDot2">2</span>
+    <span class="wiz-step-line"></span>
+    <span class="wiz-step-dot" id="wizDot3">3</span>
+  </div>
+
+  <div class="wiz-panel active" id="wizPanel1">
+    <p class="wiz-label">① 템플릿을 선택하세요</p>
+    <div class="wiz-template-grid">
+      <button class="wiz-template" data-tpl="pastel" style="--c1:#ffe3ee;--c2:#ff9ec4;">
+        <span class="wiz-tpl-swatch"></span>힐링 파스텔
+      </button>
+      <button class="wiz-template" data-tpl="noir" style="--c1:#0e0f11;--c2:#c9a18f;">
+        <span class="wiz-tpl-swatch"></span>모던 블랙
+      </button>
+      <button class="wiz-template" data-tpl="pop" style="--c1:#fff1c9;--c2:#7fd1e8;">
+        <span class="wiz-tpl-swatch"></span>비비드 팝
+      </button>
+    </div>
+    <button class="btn-primary" id="wizNext1" disabled>다음</button>
+  </div>
+
+  <div class="wiz-panel" id="wizPanel2">
+    <p class="wiz-label">② 브랜드 요소를 입력하세요</p>
+    <input id="wizBrandName" class="wiz-input" type="text" placeholder="브랜드명 (예: 디어리)" maxlength="12">
+    <input id="wizSlogan" class="wiz-input" type="text" placeholder="슬로건 (예: 사랑하는, 나에게.)" maxlength="26">
+    <button class="btn-primary" id="wizNext2">다음</button>
+  </div>
+
+  <div class="wiz-panel" id="wizPanel3">
+    <p class="wiz-label">③ 링크가 발행됐어요!</p>
+    <div class="wiz-result-card" id="wizResultCard">
+      <div class="wiz-result-name" id="wizResultName">디어리</div>
+      <div class="wiz-result-slogan" id="wizResultSlogan">사랑하는, 나에게.</div>
+      <div class="wiz-result-link" id="wizResultLink">pop-in.app/pop/deari</div>
+    </div>
+    <button class="btn-secondary" id="wizCopyBtn">🔗 링크 복사하기</button>
+    <p class="wiz-note">지금 체험은 데모라서, 이미 완성된 디어리 팝업으로 바로 보여드릴게요.</p>
+    <button class="btn-primary" id="wizEnterBtn">완성된 팝업 입장하기</button>
+  </div>
+</div>
+
 <!-- 로딩 -->
-<div id="loading" class="overlay-screen active">
+<div id="loading" class="overlay-screen">
   <div class="load-bunny">🐱</div>
   <p>디어리 마을 만드는 중...</p>
 </div>
